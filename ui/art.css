@@ -1,0 +1,65 @@
+/* The game's own art, extracted on this machine. applyTheme() lists the files in
+   <html data-art="...">, so each rule applies only when its file exists. */
+@font-face { font-family: "GoE Head"; src: url("game/theme/head.ttf"); }
+@font-face { font-family: "GoE Text"; src: url("game/theme/text.ttf"); font-weight: 400; }
+@font-face { font-family: "GoE Text"; src: url("game/theme/text-medium.ttf"); font-weight: 500 700; }
+:root[data-art~="head.ttf"] { --head: "GoE Head", "Arial Narrow", Impact, sans-serif; }
+:root[data-art~="text.ttf"] { --body: "GoE Text", "Segoe UI", sans-serif; }
+
+:root[data-art~="scene.jpg"] body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(90deg, #0d0c0b99, #0d0c0b33 55%, #0d0c0b99), linear-gradient(#0d0c0b66, #0d0c0bd9 75%), url("game/theme/scene.jpg") center / cover; }
+
+/* navigation */
+:root[data-art~="nav.png"] nav { background: url("game/theme/nav.png") right top / 100% 100% no-repeat; box-shadow: none; }
+:root[data-art~="glow.png"] nav button.active { background: none; border-left-color: transparent; }
+:root[data-art~="glow.png"] nav button.active::after { content: ""; position: absolute; z-index: -1; inset: -8px 0; background: url("game/theme/glow.png") center / 112% 130% no-repeat; }
+:root[data-art~="glow.png"][data-art~="sparks.png"] nav button.active::after { background: url("game/theme/sparks.png") 60% 50% / 150px auto no-repeat, url("game/theme/glow.png") center / 112% 130% no-repeat; }
+:root[data-art~="cats.png"] nav button { padding-left: 19px; }
+:root[data-art~="cats.png"] nav button::before { content: ""; flex: none; width: 22px; height: 22px; background: currentColor; -webkit-mask: url("game/theme/cats.png") var(--x) var(--y) / 800% 800%; }
+nav button[data-tab=inventory] { --x: 0%; --y: 0%; }
+nav button[data-tab=character] { --x: 42.857%; --y: 14.286%; }
+nav button[data-tab=backups] { --x: 100%; --y: 0%; }
+nav button[data-tab=cheats] { --x: 14.286%; --y: 14.286%; }
+
+/* masthead: a scene from the game, fading into the title */
+:root[data-art~="head-hatchet.png"] #mast[data-scene=inventory] { --scene: url("game/theme/head-hatchet.png"); }
+:root[data-art~="head-neworlean.png"] #mast[data-scene=character] { --scene: url("game/theme/head-neworlean.png"); }
+:root[data-art~="head-desert.png"] #mast[data-scene=backups] { --scene: url("game/theme/head-desert.png"); }
+:root[data-art~="head-galveston.png"] #mast[data-scene=cheats] { --scene: url("game/theme/head-galveston.png"); }
+#mast { background: linear-gradient(90deg, #0d0c0b 30%, #0d0c0b00 75%), var(--scene, none) right center / auto 100% no-repeat, #0d0c0be6; }
+:root[data-art~="memory.png"] #mast-memory::before { width: 22px; height: 22px; transform: none; -webkit-mask: url("game/theme/memory.png") center / contain no-repeat; }
+:root[data-art~="line.png"] h3 { border-bottom: 0; background: url("game/theme/line.png") left bottom / 494px 2px no-repeat; }
+
+/* cards */
+:root[data-art~="card.png"] .card { border: 8px solid transparent; border-image: url("game/theme/card.png") 16 fill / 8px; background: none; padding: 4px 6px; box-shadow: none; }
+:root[data-art~="card-hot.png"] .card::after { content: ""; position: absolute; inset: -19px; border: 22px solid transparent; border-image: url("game/theme/card-hot.png") 44 / 22px; opacity: 0; transition: opacity .18s; pointer-events: none; }
+:root[data-art~="card-hot.png"] .card:has(input.changed)::after, :root[data-art~="card-hot.png"] .card:has(input:checked)::after { opacity: 1; }
+:root[data-art] #stats .card { border: 0; border-image: none; padding: 8px 0; border-bottom: 1px solid #efe6d333; }
+:root[data-art] #stats .card::after { display: none; }
+:root[data-art] #stats .card:has(input.changed) { border-bottom: 2px solid var(--ember); }
+
+/* symbols */
+:root[data-art~="stats.png"] .glyph.stats { display: block; width: 34px; height: 34px; background: var(--text); -webkit-mask: url("game/theme/stats.png") var(--x) var(--y) / 400% 400%; }
+:root[data-art~="cats.png"] .glyph.cats { display: block; width: 34px; height: 34px; background: var(--dim); -webkit-mask: url("game/theme/cats.png") var(--x) var(--y) / 800% 800%; }
+:root[data-art~="cats.png"] .card > .glyph.cats { margin: 0 13px; }
+:root[data-art~="cats.png"] h3 .glyph.cats { width: 20px; height: 20px; }
+:root[data-art~="memory.png"] .glyph.memory { width: 26px; height: 26px; margin: 0 4px; transform: none; -webkit-mask: url("game/theme/memory.png") center / contain no-repeat; }
+:root[data-art~="level.png"] .glyph.level { display: block; width: 34px; height: 34px; background: var(--text); -webkit-mask: url("game/theme/level.png") center / contain no-repeat; }
+.glyph.level:not(:root[data-art~="level.png"] *) { display: none; }
+.switch:has(input:checked) .glyph { background-color: #ff6a50; filter: drop-shadow(0 0 8px var(--ember)); }
+
+/* character sheet */
+@media (min-width: 1001px) {
+  :root[data-art~="portrait.png"] .sheet { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  :root[data-art~="portrait.png"] .hero { display: block; position: sticky; top: 16px; margin-top: 26px; height: 468px; background: url("game/theme/portrait.png") center / 100% 100% no-repeat; }
+  .hero div { position: absolute; inset: auto 22px 24px; padding-top: 70px; text-align: center; background: linear-gradient(#0000, #000d 55%); }
+  .hero b { display: block; font: 64px/1 var(--head); font-weight: normal; }
+  .hero span { color: var(--dim); }
+}
+
+/* buttons, dialog, messages */
+:root[data-art~="button.png"] main button:not(.primary), :root[data-art~="button.png"] #bar button:not(.primary), :root[data-art~="button.png"] dialog button:not(.primary) { border: 6px solid transparent; border-image: url("game/theme/button.png") 6 fill / 6px; background: none; padding: 2px 10px; font-weight: 500; }
+:root[data-art~="panel.png"] dialog { border: 14px solid transparent; border-image: url("game/theme/panel.png") 14 / 9px; }
+:root[data-art~="titlecard.png"] dialog h2 { border-bottom: 0; padding-bottom: 24px; background: url("game/theme/titlecard.png") center bottom / min(480px, 100%) 16px no-repeat; }
+:root[data-art~="skull.png"] #error::before { content: ""; flex: none; width: 26px; height: 26px; background: var(--red); -webkit-mask: url("game/theme/skull.png") center / contain no-repeat; }
+:root[data-art~="tick.png"] #info::before { content: ""; flex: none; width: 20px; height: 20px; background: var(--text); -webkit-mask: url("game/theme/tick.png") center / contain no-repeat; }
+:root[data-art~="emblem.png"] #no-save { padding-top: 180px; text-align: center; background: url("game/theme/emblem.png") center top / 160px no-repeat; }

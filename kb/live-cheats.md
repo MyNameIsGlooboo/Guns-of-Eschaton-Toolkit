@@ -1,0 +1,62 @@
+# Live cheats
+
+## Setup
+
+- UE4SS `v3.0.1-1176-g1ba38db4` (experimental), in `vendor/` (not committed). Loads through `dwmapi.dll`.
+- `goe/cheats.py` installs, removes and talks to the mod. Manifest:
+  `%LOCALAPPDATA%\GunsOfEschatonToolkit\cheats-install.json`: `win64` and `files` (path: SHA-256).
+  Uninstall removes only listed files with a matching hash, plus the whole `Mods\GoeCheats` folder.
+  Manifests from 0.3.0 and earlier have only `win64`; their hashes come from the bundled 1176 zip, so
+  keep those available if UE4SS is upgraded.
+- Mod: `goe/cheatmod/Scripts/main.lua`, installed to `DG\Binaries\Win64\ue4ss\Mods\GoeCheats`.
+  The game reads it only at start.
+- Toolkit to game: `commands.txt`. Game to toolkit: `status.txt`.
+
+## What the game exposes
+
+- Hero pawn class contains `Hero`; menus and loading screens use other pawns.
+- `pawn.AttributeSetHero`: health, stamina, powder, status build-ups, multipliers, weight.
+  `CurrentValue` includes bonuses that `BaseValue` does not, so save and restore both.
+- `pawn.Inventory`: `AllItems` (`Data.RowName`, `Amount`), `AddOrRemoveItem(Data, delta, save, notify)`.
+- Memory: `DG_SaveGameSubsystem.WorldSaveGameObject.MemoryAmount`.
+- Speed: writing `CharacterMovement.MaxWalkSpeed` or the `WalkSpeed`/`SprintSpeed` attributes does not
+  change how fast the hero moves. The mod uses `CustomTimeDilation` on the hero.
+- Never use `LoopAsync` for game work: Lua then runs on two threads. A development probe that did
+  this crashed the game (access violation in UE4SS). Use `LoopInGameThreadWithDelay`.
+- No damage multiplier was found.
+
+## Open question
+
+A boost (Memory, loot, weight) is restored to the value recorded at switch-on. A bonus gained while it
+is on may be lost until the game recalculates. Mod version 2 logs `changed by the game` to
+`UE4SS.log` when this happens. Decide from that log before changing the behaviour.
+
+## Numpad keys
+
+- The game shows no message, so the toolkit beeps when a switch changes.
+- Shift + numpad sends End, arrows and so on in Windows, so the key bind does not fire.
+- A second press within 0.5 s is ignored.
+
+## Developing
+
+To explore without restarting, put a loader (built on `LoopInGameThreadWithDelay`) in the installed `main.lua` that runs a `cmd.lua`
+file whenever it changes. Never ship it.
+
+## Removing by hand
+
+Delete `dwmapi.dll` and the `ue4ss` folder from `DG\Binaries\Win64`.
+
+Mod version 3: numpad `/` marks the hero's place, numpad `.` returns there (`K2_TeleportTo`). The
+mark belongs to one world object and is refused elsewhere. Far marks may not be streamed in yet.
+
+## Top bar
+
+Mod version 4 builds a UMG `UserWidget` (outer: the game instance) on the game thread while a hero
+exists, and rebuilds it after a level change. Numpad `*` hides it; `bar.txt` in the mod folder keeps
+the choice. After three errors it stops trying (`top bar:` lines in `UE4SS.log`).
+
+## Flying
+
+Mod version 5, numpad `+`. A second game thread loop (16 ms) keeps `MovementMode` at flying and moves
+the hero up (Space) or down (C) with a swept offset. Switching off lowers the hero until the sweep stops,
+then sets walking, so the game never sees a fall.

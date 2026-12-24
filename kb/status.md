@@ -1,0 +1,45 @@
+# Status (24 Dec 2026)
+
+Latest build: 1.0.0 (cheat bar and flying, mod version 5).
+
+## Verified
+
+- 0.9.0: the owner tried flying in game and it works (mod version 5).
+- 0.8.0: the owner saw the cheat bar in game and it works (mod version 4).
+- 0.7.0: 29 tests; fill, compare and packing checked in a browser on copied saves.
+- 0.6.0: 26 tests; all four pages checked in a browser at 1180x800, 1000x700 and 860x600, with and
+  without art, on copied saves. The app window itself was not opened.
+- 0.5.0: 23 tests; review, save, backup, restore and the simulated cheat states checked in a browser
+  at 1180x800 and 860x600.
+- 0.4.0: 18 tests in `tests/`; UI checked in a browser on copied saves.
+- Unchanged saves rewrite byte for byte; edit, save and restore work on copies.
+- In game: an edited Memory value loads correctly.
+- Live, in game, by reading values back: memory, loot and weight switches and their restore;
+  unlimited items (a spent bottle returned); toolkit commands reach the mod.
+- Confirmed by the owner in play: stamina, powder, unlimited consumables, no weight limit, numpad keys,
+  fast hero, and no crash with the game-thread loop (0.2.2).
+
+- The open page follows the save: it reloads when the game writes it (tested on copies).
+
+- Icons and theme extract from the game and show in the page (browser test and built exe).
+
+## Not verified
+
+- 0.7.0: a shared slot loading in game (on this PC or a friend's). Teleport mark and return (mod
+  version 3). The file dialog for installing a shared save.
+- Mod version 2 behaviour in play (endless items across slots, inventory refill, boost logging).
+- Choose game folder dialog. The "unsaved changes" question when the app window is closed.
+- God mode in combat.
+- Memory x5 and loot x5 in play.
+- Saved upgrade counts, gun levels and added items in game. Cheats in co-op.
+
+## Open
+
+- From Dragonwilds Toolkit, left out on purpose: world map and chests (no map data understood),
+  unlocks page (abilities and story items are already in the inventory), in-game overlay (opens a
+  window over the game), controlling co-op friends (needs a second player to test), update check (no
+  public repository), adding items no save has listed (item table rows are not read reliably).
+- Boosts may drop a bonus gained while on (see [live-cheats.md](live-cheats.md)).
+- Checkpoint teleport in the save editor (planned, not built).
+- About 110 of 262 items show internal names.
+- No `.venv` of its own, no release zip, no git remote.

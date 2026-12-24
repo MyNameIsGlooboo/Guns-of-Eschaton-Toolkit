@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guns of Eschaton Toolkit</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="art.css">
+</head>
+<body>
+<nav>
+  <h1><span id="logo">Guns of<br>Eschaton</span><small>Toolkit <span id="version"></span></small></h1>
+  <p class="navgroup">Edit save <small>Game closed</small></p>
+  <button data-tab="inventory" class="active" aria-current="page">Inventory</button>
+  <button data-tab="character">Character</button>
+  <button data-tab="backups">Backups</button>
+  <p class="navgroup">Live cheats <small>Game running</small></p>
+  <button data-tab="cheats">Cheats</button>
+</nav>
+<main>
+  <div id="mast" data-scene="inventory">
+    <h2 id="page-title">Inventory</h2>
+    <p id="summary"></p>
+    <div id="mast-memory" title="Memory" hidden><span class="hidden-label">Memory </span><b></b></div>
+    <header id="slotbar">
+      <label><span class="slot-label">Save slot</span> <select id="slot" aria-label="Save slot"></select></label>
+      <button id="reload">Reload save</button>
+    </header>
+  </div>
+  <p id="running" class="warn" hidden>The game is running. You can edit now and save after you quit it.</p>
+  <div class="filters" id="filters">
+    <input id="search" type="search" placeholder="Search items" aria-label="Search items">
+    <select id="category" aria-label="Category"></select>
+    <label><input id="missing" type="checkbox"> Show items you don't have</label>
+  </div>
+
+  <p id="no-save" hidden>No save found. Play the game until it saves once. This page then updates by itself. If you deleted a save, look in Backups.</p>
+
+  <div id="loading" class="loading" role="status"><svg class="cylinder" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18"/><circle class="hole" cy="-10.5" r="4.5"/><circle class="hole" cx="9" cy="-5.2" r="4.5"/><circle class="hole" cx="9" cy="5.2" r="4.5"/><circle class="hole loaded" cy="10.5" r="4.5"/><circle class="hole" cx="-9" cy="5.2" r="4.5"/><circle class="hole" cx="-9" cy="-5.2" r="4.5"/></svg><span>Opening your save…</span></div>
+  <div id="art-loading" class="loading" role="status" hidden><svg class="cylinder" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18"/><circle class="hole" cy="-10.5" r="4.5"/><circle class="hole" cx="9" cy="-5.2" r="4.5"/><circle class="hole" cx="9" cy="5.2" r="4.5"/><circle class="hole loaded" cy="10.5" r="4.5"/><circle class="hole" cx="-9" cy="5.2" r="4.5"/><circle class="hole" cx="-9" cy="-5.2" r="4.5"/></svg><span>Bringing in the art from your game…</span></div>
+
+  <section id="tab-inventory">
+    <p id="no-game" class="warn" hidden>Game folder not found, so items show their internal names. Choose it on the Cheats tab.</p>
+    <div id="items"></div>
+  </section>
+
+  <section id="tab-character" hidden>
+    <div class="sheet">
+      <aside class="hero" aria-hidden="true"><div><b id="hero-level"></b><span>Hero level</span></div></aside>
+      <div>
+        <h3>Character</h3>
+        <div id="stats" class="grid"></div>
+        <div id="upgrades">
+          <h3>Gun upgrades</h3>
+          <div id="weapons" class="grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-cheats" hidden>
+    <div id="cheat-strip" class="panel">
+      <div role="status">
+        <span id="cheat-badge" class="badge"></span>
+        <span id="cheat-text"></span>
+      </div>
+      <p id="cheat-last"></p>
+      <p id="cheat-update" class="warn" hidden>A new version of the cheats is ready. Quit the game and click Update cheats.</p>
+      <p class="actions"><button id="cheat-install" class="primary" hidden>Install cheats</button> <button id="cheat-choose" class="primary choose-game" hidden>Choose game folder</button></p>
+      <div id="cheat-busy" class="loading" role="status" hidden><svg class="cylinder" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18"/><circle class="hole" cy="-10.5" r="4.5"/><circle class="hole" cx="9" cy="-5.2" r="4.5"/><circle class="hole" cx="9" cy="5.2" r="4.5"/><circle class="hole loaded" cy="10.5" r="4.5"/><circle class="hole" cx="-9" cy="5.2" r="4.5"/><circle class="hole" cx="-9" cy="-5.2" r="4.5"/></svg><span>Working…</span></div>
+    </div>
+    <ol id="cheat-steps" hidden>
+      <li>Quit the game.</li>
+      <li>Click Install cheats. This adds UE4SS (a script loader) and the toolkit's cheat script to the game folder. Uninstall removes them.</li>
+      <li>Start the game and load your save, then use the switches here or the numpad.</li>
+    </ol>
+    <div id="switches" class="grid"></div>
+    <p class="actions">
+      <button data-cheat="heal" data-needs-hero disabled>Heal</button>
+      <button data-cheat="mark" data-needs-hero disabled>Mark this place (Num /)</button>
+      <button data-cheat="back" data-needs-hero disabled>Go back to it (Num .)</button>
+      <button data-cheat="memory" data-arg="10000" data-needs-hero disabled>+10,000 Memory (Num 9)</button>
+      <button data-cheat="memory" data-arg="100000" data-needs-hero disabled>+100,000 Memory</button>
+      <button data-cheat="off" disabled>All off (Num 0)</button>
+      <button data-cheat="bar" disabled>Show or hide the top bar (Num *)</button>
+    </p>
+    <p><small>Num Lock must be on for the numpad keys, and Shift must not be held. While this window is open, a high beep means a cheat went on and a low beep means it went off. In co-op, use them when you host.</small></p>
+    <h3>Setup</h3>
+    <p><button id="cheat-uninstall" hidden>Uninstall cheats</button> <button class="choose-game">Choose game folder</button></p>
+  </section>
+
+  <section id="tab-backups" hidden>
+    <p><button id="backup-now">Back up now</button>
+    <button data-folder="backups">Open backup folder</button>
+    <button data-folder="saves">Open save folder</button></p>
+    <label id="all-slots-label"><input id="all-slots" type="checkbox"> Show all slots</label>
+    <p id="no-backups" hidden></p>
+    <table id="backups"></table>
+    <h3>Move a save to another PC</h3>
+    <p>In co-op the host keeps the save. Pack your slot and send the zip to a friend, so that they can host.</p>
+    <p class="actions"><button id="share-pack">Pack this slot</button> <button id="share-pick">Install a shared save…</button></p>
+  </section>
+</main>
+
+<div id="dock">
+  <div id="error" role="alert" class="toast" hidden><span></span><button id="dismiss">Dismiss</button></div>
+  <div id="info" role="status" class="toast" hidden><span></span></div>
+  <footer id="bar" hidden>
+    <span id="count"></span>
+    <button id="discard">Discard</button>
+    <button id="review" class="primary">Review &amp; save</button>
+  </footer>
+</div>
+
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <h2 id="dialog-title" tabindex="-1" autofocus>Review changes</h2>
+  <p id="risk-warning" class="warn" hidden>Changes marked below can break quests or story progress.</p>
+  <div id="lines-box" tabindex="0" role="region" aria-label="Changes"><table id="lines"></table></div>
+  <p><small>The current save is backed up first.</small></p>
+  <form method="dialog">
+    <button value="cancel">Cancel</button>
+    <button value="save" class="primary">Save</button>
+  </form>
+</dialog>
+<dialog id="diff" aria-labelledby="diff-title">
+  <h2 id="diff-title" tabindex="-1" autofocus>Since this backup</h2>
+  <p id="diff-note"></p>
+  <div id="diff-box"><table id="diff-lines"></table></div>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title" tabindex="-1" autofocus></h2>
+  <p id="ask-text"></p>
+  <form method="dialog">
+    <button value="cancel">Cancel</button>
+    <button id="ask-ok" value="ok" class="primary"></button>
+  </form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

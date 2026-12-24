@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+# Never commit game files or saves
+*.sav
+*.pak
+*.ucas
+*.utoc
+errors.log
+vendor/
+
+# Local notes for AI assistants, not published
+CLAUDE.md
+.claude/
