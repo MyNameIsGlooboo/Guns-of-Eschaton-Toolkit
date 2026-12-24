@@ -5,7 +5,7 @@
 -- Every switch is off when the game starts. Nothing here edits save files.
 
 local DIR = "ue4ss/Mods/GoeCheats/"
-local VERSION = 11
+local VERSION = 12
 
 local SWITCHES = { "god", "stamina", "powder", "items", "speed", "memory", "loot", "carry", "fly" }
 local on = {}
@@ -395,6 +395,8 @@ end
 --   game.txt      name=value the game has now, for the toolkit's page.
 -- The game keeps its own values in its settings object (an Unreal GameUserSettings), so they are
 -- read and set there. It also puts some back by itself, so outside its menu the kept values win.
+-- The window (mode and size) is the exception: it is set when the game starts, when a level loads
+-- and when the toolkit saves, so that Ctrl+Enter keeps working in between.
 local QUALITY = {
     ["sg.ViewDistanceQuality"] = "ViewDistanceQuality", ["sg.AntiAliasingQuality"] = "AntiAliasingQuality",
     ["sg.ShadowQuality"] = "ShadowQuality", ["sg.GlobalIlluminationQuality"] = "GlobalIlluminationQuality",
@@ -529,7 +531,8 @@ local function ApplyGraphics()
             if inMenu and not saved then -- the player is choosing in the game: follow
                 local now = ReadValue(settings, name)
                 if now ~= want then wanted[name], adopted = now, true end
-            elseif saved or newWorld or ReadValue(settings, name) ~= want then
+            elseif saved or newWorld
+                or (name ~= "screen.mode" and name ~= "screen.size" and ReadValue(settings, name) ~= want) then
                 local kind = SetValue(settings, controller, name, want)
                 if kind then apply[kind] = true end
                 if ReadValue(settings, name) ~= want then failed[#failed + 1] = name end

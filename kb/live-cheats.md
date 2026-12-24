@@ -80,6 +80,6 @@ then sets walking, so the game never sees a fall.
   on a 2560x1440 monitor; whether other monitors get another list is not checked. Borderless always
   uses the desktop resolution, so the size is locked there.
 - Two-way sync (mod version 11, not yet tried): the mod writes the game's values to `game.txt`
-  every second. A kept value that differs while the settings screen is activated (and 3 s after)
+  every second. The window mode and size are set only at game start, level load and Save (mod 12), so that Ctrl+Enter is not undone. A kept value that differs while the settings screen is activated (and 3 s after)
   is taken into `graphics.txt`; otherwise it is set again. Detection uses `IsActivated` on
   `WBP_SettingsScreen_C` / `WBP_Settings3-1_C`.
