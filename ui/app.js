@@ -669,6 +669,35 @@ async function loadArt() {
   watchSave();
 }
 
+let update = null; // the newer release, once GitHub has answered
+
+async function checkUpdate() {
+  const res = await api("update_check");
+  if (res.error) return;
+  $("update-toggle").checked = res.enabled !== false;
+  update = res.available ? res : null;
+  $("update").hidden = !update;
+  if (update) setText("update-text", `Version ${update.latest} is out. You have ${update.current}.`);
+}
+
+$("update-notes").addEventListener("click", async () => {
+  if (update && await ask(`Version ${update.latest}`, update.notes || "No notes for this release.", "Download")) await api("open_release_page");
+});
+$("update-download").addEventListener("click", async () => {
+  const res = await api("open_release_page");
+  if (res.error) say(res.error, true);
+});
+$("update-skip").addEventListener("click", async () => {
+  await api("update_prefs", null, update.latest);
+  $("update").hidden = true;
+});
+$("update-later").addEventListener("click", () => { $("update").hidden = true; });
+$("update-toggle").addEventListener("change", async () => {
+  const on = $("update-toggle").checked;
+  await api("update_prefs", on, null);
+  if (on) checkUpdate(); else $("update").hidden = true;
+});
+
 async function start() {
   try {
     await refreshStatus();
@@ -677,6 +706,7 @@ async function start() {
     $("loading").hidden = true;
   }
   loadArt();
+  checkUpdate();
   setInterval(() => { if (!$("tab-cheats").hidden) showCheats(); }, 1500);
   setInterval(watchSave, 2000);
   window.addEventListener("focus", watchSave);

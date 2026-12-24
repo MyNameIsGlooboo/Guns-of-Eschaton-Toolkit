@@ -13,7 +13,7 @@ import threading
 import traceback
 import winsound
 
-from goe import cheats, core, icons, share
+from goe import cheats, core, icons, share, updates
 from goe.names import Names
 from goe.savegame import MAX_AMOUNT, MAX_MEMORY, MAX_WEAPON_LEVEL, STATS, SaveError, Slot
 from goe.version import TITLE, VERSION
@@ -301,6 +301,28 @@ class Api:
             share.install(self._shared, index)
             self._shared = None
             return {"ok": True}
+
+    @_safe
+    def update_check(self):
+        settings = core.load_settings()
+        if not settings.get("updateCheck", True):
+            return {"available": False, "enabled": False}
+        return {**updates.check(settings.get("skipVersion")), "enabled": True}
+
+    @_safe
+    def update_prefs(self, enabled=None, skip=None):
+        settings = core.load_settings()
+        if enabled is not None:
+            settings["updateCheck"] = bool(enabled)
+        if skip is not None:
+            settings["skipVersion"] = str(skip)
+        core.save_settings(settings)
+        return {"ok": True}
+
+    @_safe
+    def open_release_page(self):
+        os.startfile(updates.RELEASES_PAGE + "/latest")  # a fixed address, never one from the reply
+        return {"ok": True}
 
     @_safe
     def open_folder(self, which):

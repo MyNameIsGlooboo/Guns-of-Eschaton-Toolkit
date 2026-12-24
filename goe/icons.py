@@ -15,7 +15,7 @@ from . import core, files, gamefiles
 
 CACHE_DIR = os.path.join(core.APP_DIR, "cache")
 INDEX = os.path.join(CACHE_DIR, "index.json")
-FORMAT = 3  # raise to rebuild everything after a change here
+FORMAT = 4  # raise to rebuild everything after a change here
 CONTENT = "DG/Content/"
 # columns, rows of each atlas
 GRIDS = {
@@ -156,9 +156,20 @@ class _Game:
         for n, (at, row) in enumerate(starts):
             end = starts[n + 1][0] if n + 1 < len(starts) else len(buf)
             material = next((name for pos, name in refs if at < pos < end), None)
+            # weapon rows come in base and mastery pairs, so the next reference can be the pair's
+            material = weapon_material(row, {name for _, name in refs} & self.materials) or material
             if material in self.materials:
                 out[row] = material
         return out
+
+
+def weapon_material(row, materials):
+    """The material named after a gun row (W7_Winchester -> MI_Item_Weapon_W7), if the table has it."""
+    family = re.match(r"(W\d+[mP]?)_", row)
+    for name in (row, family.group(1)) if family else ():
+        if f"MI_Item_Weapon_{name}" in materials:
+            return f"MI_Item_Weapon_{name}"
+    return None
 
 
 def _icons(game, catalog, out_dir, errors):

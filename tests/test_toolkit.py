@@ -336,6 +336,23 @@ class Theme(Clean):
             self.assertNotIn("confirm(", f.read())
 
 
+class Updates(Clean):
+    def test_only_a_newer_unskipped_version_is_offered(self):
+        from goe import updates
+        for latest, skipped, offered in (("99.0.0", None, True), ("99.0.0", "99.0.0", False), ("0.1.0", None, False)):
+            release = {"version": latest, "url": "u", "notes": ""}
+            with mock.patch.object(updates, "latest_release", lambda: release):
+                self.assertEqual(updates.check(skipped)["available"], offered)
+        with mock.patch.object(updates, "latest_release", lambda: None):
+            self.assertFalse(updates.check()["available"])
+
+    def test_a_gun_takes_its_own_material(self):
+        have = {"MI_Item_Weapon_W7", "MI_Item_Weapon_W7m", "MI_Item_Weapon_W3_Kanati"}
+        for row, material in (("W7_Winchester", "MI_Item_Weapon_W7"), ("W7m_Winchester", "MI_Item_Weapon_W7m"),
+                              ("W3_Kanati", "MI_Item_Weapon_W3_Kanati"), ("Whiskey", None)):
+            self.assertEqual(icons.weapon_material(row, have), material)
+
+
 class Art(Clean):
     def test_cached_art_survives_a_missing_or_broken_game(self):
         write(os.path.join(icons.CACHE_DIR, "icons", "a.png"))

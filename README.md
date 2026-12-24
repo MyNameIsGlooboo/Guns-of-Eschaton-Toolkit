@@ -2,6 +2,7 @@
 
 <p>
   <a href="../../releases/latest"><img alt="Download the latest release" src="https://img.shields.io/badge/download-latest%20release-c22a1b"></a>
+  <a href="../../releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/MyNameIsGlooboo/Guns-of-Eschaton-Toolkit/total?color=8c2a1b"></a>
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6">
   <a href="LICENSE"><img alt="GPL-3.0 licence" src="https://img.shields.io/badge/licence-GPL--3.0-informational"></a>
 </p>
@@ -80,6 +81,11 @@ quit the game and click **Update cheats**.
 In co-op the host keeps the save. On **Backups**, **Pack this slot** puts a zip on your desktop. Your
 friend picks that slot in the toolkit, clicks **Install a shared save…** and chooses the zip. Their slot
 is backed up first.
+
+## Updates
+
+The toolkit tells you when a new version is out. It only asks GitHub for the latest release; nothing is
+downloaded or installed. Turn it off on the **Backups** page.
 
 ## Please read
 

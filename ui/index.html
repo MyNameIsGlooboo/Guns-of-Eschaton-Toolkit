@@ -18,6 +18,13 @@
   <button data-tab="cheats">Cheats</button>
 </nav>
 <main>
+  <div id="update" class="panel" role="status" hidden>
+    <span id="update-text"></span>
+    <button id="update-notes">What's new</button>
+    <button id="update-download" class="primary">Download</button>
+    <button id="update-skip">Skip this version</button>
+    <button id="update-later">Later</button>
+  </div>
   <div id="mast" data-scene="inventory">
     <h2 id="page-title">Inventory</h2>
     <p id="summary"></p>
@@ -99,6 +106,8 @@
     <h3>Move a save to another PC</h3>
     <p>In co-op the host keeps the save. Pack your slot and send the zip to a friend, so that they can host.</p>
     <p class="actions"><button id="share-pack">Pack this slot</button> <button id="share-pick">Install a shared save…</button></p>
+    <h3>Updates</h3>
+    <label><input id="update-toggle" type="checkbox"> Tell me when a new version is out (asks GitHub once at start)</label>
   </section>
 </main>
 

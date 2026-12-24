@@ -140,6 +140,9 @@ dialog::backdrop { background: radial-gradient(#3a0c0699, #000e); }
 dialog[open] { display: flex; flex-direction: column; animation: fade .16s ease-out; }
 dialog h2 { margin: 0 0 12px; padding-bottom: 14px; font-size: 28px; text-align: center; border-bottom: 1px solid var(--line); }
 dialog h2:focus { outline: none; }
+#update { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 0; border-color: var(--ember); }
+#update span { margin-right: auto; }
+#ask-text { white-space: pre-line; overflow: auto; min-height: 0; }
 #lines-box, #diff-box { position: relative; overflow: auto; min-height: 0; }
 #lines b, #diff-lines b { font: 17px var(--head); font-weight: normal; }
 #lines .old, #diff-lines .old { color: var(--dim); }

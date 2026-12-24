@@ -1,6 +1,6 @@
 # Status (24 Dec 2026)
 
-Latest build: 1.0.0 (cheat bar and flying, mod version 5).
+Latest build: 1.1.0 (update notice, gun pictures fixed). The mod is still version 5.
 
 ## Verified
 
@@ -37,8 +37,7 @@ Latest build: 1.0.0 (cheat bar and flying, mod version 5).
 
 - From Dragonwilds Toolkit, left out on purpose: world map and chests (no map data understood),
   unlocks page (abilities and story items are already in the inventory), in-game overlay (opens a
-  window over the game), controlling co-op friends (needs a second player to test), update check (no
-  public repository), adding items no save has listed (item table rows are not read reliably).
+  window over the game), controlling co-op friends (needs a second player to test), adding items no save has listed (item table rows are not read reliably).
 - Boosts may drop a bonus gained while on (see [live-cheats.md](live-cheats.md)).
 - Checkpoint teleport in the save editor (planned, not built).
 - About 110 of 262 items show internal names.
