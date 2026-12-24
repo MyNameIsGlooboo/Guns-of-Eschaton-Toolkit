@@ -30,6 +30,11 @@ int32 m, m x FString tag`
 - The catalog takes the base guns from the game's `DT_Items_WeaponRange_Prod` (`icons.game_guns`).
   Pre-order and mastery guns appear only when a save has listed them.
 
+## Items no save has listed
+
+`icons.game_items` reads the row names of the `DT_Items_*` tables, `DT_ActiveAbilities` and the
+gris-gris table. A row is offered when `DG.archive` names it, or `goe/itemlist.py` has it.
+
 ## World save values
 
 `MemoryAmount` (currency), `HeroStats` (map), `WeaponLevel` (map), `WeaponsEnchantData`,

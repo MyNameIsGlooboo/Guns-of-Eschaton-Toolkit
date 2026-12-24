@@ -8,10 +8,12 @@ import json
 import os
 import re
 import struct
+from collections import Counter
 
 from PIL import Image, ImageChops
 
 from . import core, files, gamefiles
+from .itemlist import KNOWN
 
 CACHE_DIR = os.path.join(core.APP_DIR, "cache")
 INDEX = os.path.join(CACHE_DIR, "index.json")
@@ -186,14 +188,47 @@ def gun_rows(names, materials):
     return list(rows.values())
 
 
-def game_guns(game_dir):
-    """{id: [table, row]} of the base guns in the installed game, owned by any save or not."""
+ITEM_TABLES = ("DT_ActiveAbilities", "DG_Items_GriGri_New")  # besides every DT_Items_*
+
+
+def pick_rows(tables, names):
+    """{table: rows} to offer, from {table: names in it}.
+
+    A name is offered when the game has a text of its own for it, or a save is known to list it.
+    Guns go by their picture instead. Pre-order tables are left to the saves."""
+    found = []
+    for table, rows in tables.items():
+        known = {r.lower(): r for r in KNOWN.get(table, "").split()}
+        for row in rows:
+            if row.startswith("HardMemory_") and table != "DT_Items_HardMemory":
+                continue  # a reward another table points to
+            seen = known.get(row.lower())
+            text = names.text(table, row)
+            if seen or (text and re.fullmatch(r"[A-Za-z]\w*", row)):
+                found.append((table, seen or row, text, bool(seen)))
+    # Unfinished rows borrow another item's text (a syringe called "Whiskey"): leave those out.
+    count = Counter(text for _, _, text, _ in found if text)
+    out = {}
+    for table, row, text, seen in found:
+        if seen or count[text] == 1:
+            out.setdefault(table, []).append(row)
+    return out
+
+
+def game_items(game_dir, names):
+    """{id: [table, row]} of the items in the installed game, owned by any save or not."""
     game = _Game(os.path.join(game_dir, "DG", "Content", "Paks"))
-    if GUN_TABLE not in game.assets:
-        return {}
-    names, _ = gamefiles.package_names(game.read(GUN_TABLE))
-    package = "/Game/" + game.assets[GUN_TABLE][len(CONTENT):-len(".uasset")]
-    return {f"{GUN_TABLE}:{row}": [f"{package}.{GUN_TABLE}", row] for row in gun_rows(names, game.materials)}
+    tables = {t: gamefiles.package_names(game.read(t))[0] for t in game.assets
+              if (t.startswith("DT_Items_") or t in ITEM_TABLES) and "Preorder" not in t}
+    guns = gun_rows(tables.pop(GUN_TABLE, []), game.materials)
+    picked = pick_rows(tables, names)
+    if guns:
+        picked[GUN_TABLE] = guns
+    out = {}
+    for table, rows in picked.items():
+        package = "/Game/" + game.assets[table][len(CONTENT):-len(".uasset")]
+        out.update({f"{table}:{row}": [f"{package}.{table}", row] for row in rows})
+    return out
 
 
 def _icons(game, catalog, out_dir, errors):

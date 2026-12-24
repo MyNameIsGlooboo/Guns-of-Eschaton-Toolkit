@@ -90,8 +90,8 @@ class Api:
     def _extract_art(self):
         with self._art_lock:
             try:
-                catalog = core.remember(icons.game_guns(self._game)) if self._game else core.build_catalog()
-            except Exception:  # without the game's gun list, the saves' own items still work
+                catalog = core.remember(icons.game_items(self._game, self._names)) if self._game else core.build_catalog()
+            except Exception:  # without the game's item list, the saves' own items still work
                 catalog = core.build_catalog()
             self._art = icons.build(self._game, catalog)
 

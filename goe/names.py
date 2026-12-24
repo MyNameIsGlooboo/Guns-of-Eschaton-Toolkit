@@ -97,6 +97,10 @@ class Names:
                     return source[(ns, key)]
         return None
 
+    def text(self, table, row):
+        """The game's own name for a row, or None."""
+        return self._find(self.names, table, row)
+
     def name(self, table, row):
         return self._find(self.names, table, row) or pretty(row)
 

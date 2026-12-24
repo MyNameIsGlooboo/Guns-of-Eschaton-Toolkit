@@ -396,6 +396,20 @@ class FindGame(Clean):
         self.assertEqual(core.game_root(exe), root)
 
 
+class Items(Clean):
+    def test_named_or_known_rows_are_offered(self):
+        texts = {"Armor_BA_Hat": "Hat", "Syringe_X": "Whiskey", "Bottle_Whiskey": "Whiskey", "HardMemory_Big": "M"}
+
+        class Text:
+            def text(self, table, row):
+                return texts.get(row)
+
+        picked = icons.pick_rows({"DT_Items_Armor": ["Armor_BA_Hat", "PietyBuff", "HardMemory_Big", "Armor_Default_Hat"],
+                                  "DT_Items_SupportConsumable": ["Syringe_X", "Bottle_Whiskey"]}, Text())
+        self.assertEqual(picked, {"DT_Items_Armor": ["Armor_BA_Hat", "Armor_Default_Hat"],
+                                  "DT_Items_SupportConsumable": ["Bottle_Whiskey"]})
+
+
 class Art(Clean):
     def test_cached_art_survives_a_missing_or_broken_game(self):
         write(os.path.join(icons.CACHE_DIR, "icons", "a.png"))

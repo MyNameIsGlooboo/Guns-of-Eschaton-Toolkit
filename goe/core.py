@@ -225,7 +225,8 @@ def build_catalog():
 def remember(items):
     """Add items read from the game itself to the catalog, so they can be added to a save."""
     catalog = build_catalog()
-    new = {k: v for k, v in items.items() if k not in catalog}
+    have = {k.lower() for k in catalog}  # the game's row names ignore case
+    new = {k: v for k, v in items.items() if k.lower() not in have}
     if new:
         catalog.update(new)
         _save_json(CATALOG_FILE, catalog)
