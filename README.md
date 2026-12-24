@@ -76,6 +76,14 @@ A bar at the top of the game shows these keys and what is on. All cheats are off
 **Uninstall cheats** removes the toolkit's files from the game folder. After a new toolkit version,
 quit the game and click **Update cheats**.
 
+## Graphics
+
+The game puts some graphics options back when it starts, DLSS for one. Choose them on the
+**Graphics** page instead. It shows what the game has, and **Save** keeps your changes: the cheat
+script sets them in the running game. Changes made in the game's own menu show up on the page.
+**Reset to default** stops the toolkit from setting anything. It needs the script installed.
+No game file is edited. There is no exclusive full screen, because the game runs on DirectX 12.
+
 ## Move a save to another PC
 
 In co-op the host keeps the save. On **Backups**, **Pack this slot** puts a zip on your desktop. Your

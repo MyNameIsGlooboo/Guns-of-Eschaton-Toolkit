@@ -16,6 +16,7 @@
   <button data-tab="backups">Backups</button>
   <p class="navgroup">Live cheats <small>Game running</small></p>
   <button data-tab="cheats">Cheats</button>
+  <button data-tab="graphics">Graphics</button>
 </nav>
 <main>
   <div id="update" class="panel" role="status" hidden>
@@ -37,8 +38,7 @@
   <p id="running" class="warn" hidden>The game is running. You can edit now and save after you quit it.</p>
   <div class="filters" id="filters">
     <input id="search" type="search" placeholder="Search items" aria-label="Search items">
-    <select id="category" aria-label="Category"></select>
-    <label><input id="missing" type="checkbox"> Show items you don't have</label>
+    <label><input id="missing" type="checkbox" checked> Show items you don't have</label>
   </div>
 
   <p id="no-save" hidden>No save found. Play the game until it saves once. This page then updates by itself. If you deleted a save, look in Backups.</p>
@@ -48,7 +48,10 @@
 
   <section id="tab-inventory">
     <p id="no-game" class="warn" hidden>Game folder not found, so items show their internal names. <button class="choose-game">Choose game folder</button></p>
-    <div id="items"></div>
+    <div class="shelf">
+      <div id="cats" role="navigation" aria-label="Item categories"></div>
+      <div id="items"></div>
+    </div>
   </section>
 
   <section id="tab-character" hidden>
@@ -96,7 +99,22 @@
     <p><button id="cheat-uninstall" hidden>Uninstall cheats</button> <button class="choose-game">Choose game folder</button></p>
   </section>
 
+  <section id="tab-graphics" hidden>
+    <div class="panel">
+      <p id="graphics-state" role="status"></p>
+      <p>This page shows what the game has. Save keeps your changes: the toolkit sets them in the game, also when the game puts them back by itself. Changes you make in the game's own menu show up here. An option with a gold frame is kept by the toolkit.</p>
+      <p id="graphics-failed" class="warn" hidden></p>
+      <p class="actions"><button id="graphics-save" class="primary" disabled>Save</button> <button id="graphics-discard" disabled>Discard</button> <button id="graphics-reset">Reset to default</button> <button id="graphics-setup" hidden>Set up on the Cheats page</button></p>
+    </div>
+    <div id="graphics-groups"></div>
+    <p><small>There is no exclusive full screen: the game runs on DirectX 12, where borderless is the full screen mode.</small></p>
+  </section>
+
   <section id="tab-backups" hidden>
+    <h3>Save slots</h3>
+    <p>Each slot holds one character together with its world. Start a new one with New Game in the game.</p>
+    <table id="slots"></table>
+    <h3>Backups</h3>
     <p><button id="backup-now">Back up now</button>
     <button data-folder="backups">Open backup folder</button>
     <button data-folder="saves">Open save folder</button></p>

@@ -13,7 +13,7 @@ import threading
 import traceback
 import winsound
 
-from goe import cheats, core, icons, share, updates
+from goe import cheats, core, graphics, icons, share, updates
 from goe.names import Names
 from goe.savegame import MAX_AMOUNT, MAX_MEMORY, MAX_WEAPON_LEVEL, STATS, SaveError, Slot
 from goe.version import TITLE, VERSION
@@ -30,6 +30,9 @@ CATEGORIES = {
     "WeaponAmmoModification": "Gun mods", "Prayers": "Prayers", "GriGri": "Gris-gris",
     "HardMemory": "Recollections", "Codex": "Codex", "Curse": "Story", "PermanentItems": "Story",
 }
+# Tables whose items you can have more than one of. The others are owned or not.
+COUNTED = {"DT_Items_Bullets", "DT_Items_AttackConsumable", "DT_Items_SupportConsumable",
+           "DT_Items_NavigationalItems", "DT_Items_KeyItems"}
 # Adding or removing these can break quests or story progress.
 RISKY = {"Key items", "Codex", "Story"}
 
@@ -72,9 +75,10 @@ class Api:
 
     def _item(self, table, row):
         cat = category(table)
+        single = table.rsplit(".", 1)[-1] not in COUNTED
         icon = self._art.get("icons", {}).get(f"{table.rsplit('.', 1)[-1]}:{row}")
         return {"table": table, "row": row, "name": self._names.name(table, row), "icon": icon,
-                "description": self._names.description(table, row), "category": cat, "risky": cat in RISKY}
+                "description": self._names.description(table, row), "category": cat, "risky": cat in RISKY, "single": single}
 
     @_safe
     def status(self):
@@ -223,12 +227,27 @@ class Api:
     def cheat_install(self):
         with self._io:
             cheats.install(self._game)
+            graphics.write(self._game)
             return {"ok": True}
 
     @_safe
     def cheat_uninstall(self):
         with self._io:
             return {"ok": True, "left": cheats.uninstall(self._game)}
+
+    @_safe
+    def graphics_status(self):
+        out = self.cheat_status()
+        out["groups"] = [{"title": title, "options": options} for title, options in graphics.GROUPS]
+        out["values"] = graphics.chosen(self._game)
+        out["game"] = graphics.current(self._game)
+        return out
+
+    @_safe
+    def graphics_save(self, values):
+        with self._io:
+            graphics.save(self._game, values)
+            return {"ok": True}
 
     @_safe
     def cheat_send(self, command, arg=""):
@@ -283,6 +302,17 @@ class Api:
             if old != new:
                 changed.append({"label": self._names.name(item.table, item.row), "old": old, "new": new})
         return {"lines": lines + sorted(changed, key=lambda line: line["label"])}
+
+    @_safe
+    def duplicate_slot(self, index):
+        with self._io:
+            return {"ok": True, "slot": share.duplicate(index)}
+
+    @_safe
+    def delete_slot(self, index):
+        with self._io:
+            share.delete(index)
+            return {"ok": True}
 
     @_safe
     def export_slot(self, index):

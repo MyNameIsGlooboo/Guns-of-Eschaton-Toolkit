@@ -5,7 +5,7 @@
 -- Every switch is off when the game starts. Nothing here edits save files.
 
 local DIR = "ue4ss/Mods/GoeCheats/"
-local VERSION = 5
+local VERSION = 11
 
 local SWITCHES = { "god", "stamina", "powder", "items", "speed", "memory", "loot", "carry", "fly" }
 local on = {}
@@ -389,6 +389,188 @@ local function ReadCommands()
     f:close()
 end
 
+-- Graphics options, kept in step between the toolkit and the game's menu.
+--   graphics.txt  name=value the player keeps. The toolkit writes it; the script changes it when
+--                 the player changes a kept option in the game's own menu.
+--   game.txt      name=value the game has now, for the toolkit's page.
+-- The game keeps its own values in its settings object (an Unreal GameUserSettings), so they are
+-- read and set there. It also puts some back by itself, so outside its menu the kept values win.
+local QUALITY = {
+    ["sg.ViewDistanceQuality"] = "ViewDistanceQuality", ["sg.AntiAliasingQuality"] = "AntiAliasingQuality",
+    ["sg.ShadowQuality"] = "ShadowQuality", ["sg.GlobalIlluminationQuality"] = "GlobalIlluminationQuality",
+    ["sg.ReflectionQuality"] = "ReflectionQuality", ["sg.PostProcessQuality"] = "PostProcessingQuality",
+    ["sg.TextureQuality"] = "TextureQuality", ["sg.EffectsQuality"] = "VisualEffectQuality",
+    ["sg.FoliageQuality"] = "FoliageQuality", ["sg.ShadingQuality"] = "ShadingQuality",
+}
+local CAMERA = {
+    "DG.Setting.Camera.FieldOfView", "DG.Setting.Camera.Bloom", "DG.Setting.Camera.LensFlare",
+    "DG.Setting.Camera.DepthOfField",
+}
+-- the order matters: the window mode goes before the size
+local NAMES = { "screen.mode", "screen.size", "t.MaxFPS", "r.VSync", "DG.Setting.NVidia.DLSSMode",
+                "DG.Setting.NVidia.ReflexModes" }
+for name in pairs(QUALITY) do NAMES[#NAMES + 1] = name end
+for _, name in ipairs(CAMERA) do NAMES[#NAMES + 1] = name end
+
+local wanted, wantedText, graphicsWorld = {}, "", nil
+local graphicsFailed, graphicsErrors, menuSeen, gameText = "", 0, nil, nil
+
+local function int(v) return math.tointeger(math.floor(tonumber(v) + 0.5)) end
+
+local function Console()
+    return StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+end
+
+-- name -> the value the game has now, as text
+local function ReadValue(settings, name)
+    if QUALITY[name] then return tostring(int(settings["Get" .. QUALITY[name]](settings))) end
+    if name == "screen.mode" then return tostring(int(settings:GetFullscreenMode())) end
+    if name == "screen.size" then
+        local size = settings:GetScreenResolution()
+        return int(size.X) .. "x" .. int(size.Y)
+    end
+    if name == "t.MaxFPS" then return tostring(int(settings:GetFrameRateLimit())) end
+    if name == "r.VSync" then return settings:IsVSyncEnabled() and "1" or "0" end
+    if name == "DG.Setting.NVidia.DLSSMode" then return tostring(int(settings:GetDLSSMode())) end
+    return tostring(int(Console():GetConsoleVariableFloatValue(name)))
+end
+
+-- returns which kind of apply the settings object needs afterwards
+local function SetValue(settings, controller, name, value)
+    if QUALITY[name] then
+        settings["Set" .. QUALITY[name]](settings, int(value))
+        return "other"
+    elseif name == "screen.mode" then -- 1 borderless, 2 windowed
+        settings:SetFullscreenMode(int(value))
+        if value == "1" then -- borderless is always the desktop's size
+            local desktop = settings:GetDesktopResolution()
+            settings:SetScreenResolution({ X = desktop.X, Y = desktop.Y })
+        end
+        return "screen"
+    elseif name == "screen.size" then
+        local w, h = value:match("^(%d+)x(%d+)$")
+        settings:SetScreenResolution({ X = int(w), Y = int(h) })
+        return "screen"
+    elseif name == "t.MaxFPS" then
+        settings:SetFrameRateLimit(tonumber(value) + 0.0)
+        return "other"
+    elseif name == "r.VSync" then
+        settings:SetVSyncEnabled(value == "1")
+        return "other"
+    elseif name == "DG.Setting.NVidia.DLSSMode" then
+        settings:SetDLSSMode(int(value))
+        return "nvidia"
+    end
+    -- the game's own setter leaves its menu able to change the value; a console command does not
+    local utils = StaticFindObject("/Script/DG.Default__DG_AutoSettings_ConsoleUtils")
+    pcall(function() utils:DG_SetFloatCVar(FName(name), tonumber(value) + 0.0) end)
+    if ReadValue(settings, name) ~= value then
+        Console():ExecuteConsoleCommand(controller, name .. " " .. value, controller)
+    end
+end
+
+local function ReadFile(name)
+    local f = io.open(DIR .. name, "r")
+    if not f then return "" end
+    local text = f:read("a")
+    f:close()
+    return text
+end
+
+local function WriteFile(name, text)
+    local f = io.open(DIR .. name, "w")
+    if not f then return end
+    f:write(text)
+    f:close()
+end
+
+-- true when the toolkit has saved something new
+local function ReadGraphics()
+    local text = ReadFile("graphics.txt")
+    if text == wantedText then return false end
+    wanted, wantedText = {}, text
+    for line in text:gmatch("[^\r\n]+") do
+        local name, value = line:match("^([%a%._]+)=([%w]+)$")
+        if name then wanted[name] = value end
+    end
+    return true
+end
+
+local function MenuOpen()
+    for _, class in ipairs({ "WBP_SettingsScreen_C", "WBP_Settings3-1_C" }) do
+        for _, widget in ipairs(FindAllOf(class) or {}) do
+            local ok, active = pcall(function() return widget:IsActivated() end)
+            if ok and active then return true end
+        end
+    end
+    return false
+end
+
+local function ApplyGraphics()
+    local saved = ReadGraphics()
+    local controller
+    for _, pc in ipairs(FindAllOf("PlayerController") or {}) do
+        if pc:IsValid() and pc:IsLocalController() then controller = pc break end
+    end
+    local settings = FindFirstOf("DG_SettingsLocal")
+    if not controller or not valid(settings) then return end
+    if MenuOpen() then menuSeen = os.time() end
+    local inMenu = menuSeen ~= nil and os.time() - menuSeen <= 3 -- and just after closing it
+    local world = controller:GetWorld():GetFullName()
+    local newWorld = world ~= graphicsWorld
+    graphicsWorld = world
+
+    local failed, apply, lines, adopted = {}, {}, {}, false
+    for _, name in ipairs(NAMES) do
+        local want = wanted[name]
+        -- borderless has no size of its own, and the game locks that list too
+        local locked = name == "screen.size" and settings:GetFullscreenMode() == 1
+        if want and not locked then
+            if inMenu and not saved then -- the player is choosing in the game: follow
+                local now = ReadValue(settings, name)
+                if now ~= want then wanted[name], adopted = now, true end
+            elseif saved or newWorld or ReadValue(settings, name) ~= want then
+                local kind = SetValue(settings, controller, name, want)
+                if kind then apply[kind] = true end
+                if ReadValue(settings, name) ~= want then failed[#failed + 1] = name end
+            end
+        end
+        lines[#lines + 1] = name .. "=" .. ReadValue(settings, name)
+    end
+    if apply.screen then
+        settings:ApplyResolutionSettings(false)
+        settings:ConfirmVideoMode()
+    end
+    if apply.other then settings:ApplyNonResolutionSettings() end
+    if apply.nvidia then settings:ApplyNvidiaSettings() end
+    if next(apply) then settings:SaveSettings() end -- so the game's own menu shows the same
+    graphicsFailed = table.concat(failed, ",")
+
+    if adopted then
+        local out = {}
+        for _, name in ipairs(NAMES) do
+            if wanted[name] then out[#out + 1] = name .. "=" .. wanted[name] .. "\n" end
+        end
+        wantedText = table.concat(out)
+        WriteFile("graphics.txt", wantedText)
+    end
+    local text = table.concat(lines, "\n") .. "\n"
+    if text ~= gameText then
+        WriteFile("game.txt", text)
+        gameText = text
+    end
+end
+
+local function Graphics()
+    if graphicsErrors >= 3 then return end
+    local ok, err = pcall(ApplyGraphics)
+    if not ok then
+        graphicsErrors = graphicsErrors + 1
+        graphicsFailed = "error"
+        print("[GoeCheats] graphics: " .. tostring(err) .. "\n")
+    end
+end
+
 local function WriteStatus()
     local hero, save = CurrentHero(), WorldSave()
     local list = {}
@@ -399,7 +581,7 @@ local function WriteStatus()
     if not f then return end
     f:write("time=", os.time(), "\nversion=", VERSION, "\nhero=", hero and 1 or 0,
             "\nmemory=", save and save.MemoryAmount or "", "\non=", table.concat(list, ","),
-            "\nmessage=", lastMessage, "\n")
+            "\nmessage=", lastMessage, "\ngraphics=", graphicsFailed, "\n")
     f:close()
 end
 
@@ -414,6 +596,7 @@ LoopInGameThreadWithDelay(100, function()
     local ok, err = pcall(function()
         Tick()
         if count % 3 == 0 then ReadCommands() UpdateBar() end
+        if count % 10 == 0 then Graphics() end
         if count % 10 == 0 then WriteStatus() end
     end)
     if not ok and err ~= failed then

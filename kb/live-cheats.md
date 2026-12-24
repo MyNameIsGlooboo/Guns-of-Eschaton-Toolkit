@@ -60,3 +60,26 @@ the choice. After three errors it stops trying (`top bar:` lines in `UE4SS.log`)
 Mod version 5, numpad `+`. A second game thread loop (16 ms) keeps `MovementMode` at flying and moves
 the hero up (Space) or down (C) with a swept offset. Switching off lowers the hero until the sweep stops,
 then sets walking, so the game never sees a fall.
+
+## Graphics options
+
+- The game sets `DG.Setting.NVidia.DLSSMode` from 6 (Performance) back to 4 (Quality) in
+  `GameUserSettings.ini` about a minute after start (seen 25 Dec 2026). The owner says other
+  graphics options come back too.
+- `goe/graphics.py` writes `graphics.txt` (name=value) to the mod folder. Mod version 6 reads it
+  every 2 s, runs the console command, and runs it again when the value differs or the level changes.
+  Values that do not read back are listed in `status.txt` as `graphics=`.
+- `DG.Setting.Graphics.Upscaling` and `AntiAliasing` are left out: the meaning of their values is not known.
+- DLSS: the cvar is only a mirror. The game's value is `DG_SettingsLocal:GetDLSSMode()`; set it with
+  `SetDLSSMode(mode)` then `ApplyNvidiaSettings()` (mod version 7; the calls were run live and read back).
+- Mod version 8 sets screen, frame limit, VSync, quality and DLSS through `DG_SettingsLocal`
+  (GameUserSettings functions), then saves. Console variables alone left the game's own values as
+  they were (frame limit 165 chosen, ini kept 144). Camera options are still console variables.
+- The page has the game's two lists, `screen.mode` (1 borderless, 2 windowed) and `screen.size`
+  (mod version 10). The 21 sizes come from `DG_SettingValueDiscrete_Resolution:GetDiscreteOptions()`
+  on a 2560x1440 monitor; whether other monitors get another list is not checked. Borderless always
+  uses the desktop resolution, so the size is locked there.
+- Two-way sync (mod version 11, not yet tried): the mod writes the game's values to `game.txt`
+  every second. A kept value that differs while the settings screen is activated (and 3 s after)
+  is taken into `graphics.txt`; otherwise it is set again. Detection uses `IsActivated` on
+  `WBP_SettingsScreen_C` / `WBP_Settings3-1_C`.

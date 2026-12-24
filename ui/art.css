@@ -19,12 +19,13 @@ nav button[data-tab=inventory] { --x: 0%; --y: 0%; }
 nav button[data-tab=character] { --x: 42.857%; --y: 14.286%; }
 nav button[data-tab=backups] { --x: 100%; --y: 0%; }
 nav button[data-tab=cheats] { --x: 14.286%; --y: 14.286%; }
+nav button[data-tab=graphics] { --x: 28.571%; --y: 14.286%; }
 
 /* masthead: a scene from the game, fading into the title */
 :root[data-art~="head-hatchet.png"] #mast[data-scene=inventory] { --scene: url("game/theme/head-hatchet.png"); }
 :root[data-art~="head-neworlean.png"] #mast[data-scene=character] { --scene: url("game/theme/head-neworlean.png"); }
 :root[data-art~="head-desert.png"] #mast[data-scene=backups] { --scene: url("game/theme/head-desert.png"); }
-:root[data-art~="head-galveston.png"] #mast[data-scene=cheats] { --scene: url("game/theme/head-galveston.png"); }
+:root[data-art~="head-galveston.png"] #mast[data-scene=cheats], :root[data-art~="head-galveston.png"] #mast[data-scene=graphics] { --scene: url("game/theme/head-galveston.png"); }
 #mast { background: linear-gradient(90deg, #0d0c0b 30%, #0d0c0b00 75%), var(--scene, none) right center / auto 100% no-repeat, #0d0c0be6; }
 :root[data-art~="memory.png"] #mast-memory::before { width: 22px; height: 22px; transform: none; -webkit-mask: url("game/theme/memory.png") center / contain no-repeat; }
 :root[data-art~="line.png"] h3 { border-bottom: 0; background: url("game/theme/line.png") left bottom / 494px 2px no-repeat; }
@@ -32,7 +33,7 @@ nav button[data-tab=cheats] { --x: 14.286%; --y: 14.286%; }
 /* cards */
 :root[data-art~="card.png"] .card { border: 8px solid transparent; border-image: url("game/theme/card.png") 16 fill / 8px; background: none; padding: 4px 6px; box-shadow: none; }
 :root[data-art~="card-hot.png"] .card::after { content: ""; position: absolute; inset: -19px; border: 22px solid transparent; border-image: url("game/theme/card-hot.png") 44 / 22px; opacity: 0; transition: opacity .18s; pointer-events: none; }
-:root[data-art~="card-hot.png"] .card:has(input.changed)::after, :root[data-art~="card-hot.png"] .card:has(input:checked)::after { opacity: 1; }
+:root[data-art~="card-hot.png"] .card:has(input.changed)::after, :root[data-art~="card-hot.png"] .card:has(button.changed)::after, :root[data-art~="card-hot.png"] .card:has(input:checked)::after { opacity: 1; }
 :root[data-art] #stats .card { border: 0; border-image: none; padding: 8px 0; border-bottom: 1px solid #efe6d333; }
 :root[data-art] #stats .card::after { display: none; }
 :root[data-art] #stats .card:has(input.changed) { border-bottom: 2px solid var(--ember); }

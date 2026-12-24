@@ -111,6 +111,19 @@ def _from_windows():
                     yield str(values["InstallLocation"]).strip('"').rstrip("\\")
 
 
+def _steam_manifests(steamapps):
+    """Steam notes each installed game's folder name, which need not be the game's title."""
+    for manifest in glob.glob(os.path.join(glob.escape(steamapps), "appmanifest_*.acf")):
+        try:
+            with open(manifest, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        except OSError:
+            continue
+        name, folder = (re.search(rf'"{key}"\s+"([^"]+)"', text) for key in ("name", "installdir"))
+        if name and folder and "gunsofeschaton" in re.sub(r"[^a-z]", "", name.group(1).lower()):
+            yield os.path.join(steamapps, "common", folder.group(1))
+
+
 def _from_steam():
     roots = [_registry("HKEY_CURRENT_USER", r"Software\Valve\Steam")[0].get("SteamPath"),
              _registry("HKEY_LOCAL_MACHINE", r"Software\WOW6432Node\Valve\Steam")[0].get("InstallPath")]
@@ -123,6 +136,7 @@ def _from_steam():
             pass
         for library in libraries:
             yield os.path.join(library, "steamapps", "common", GAME_FOLDER)
+            yield from _steam_manifests(os.path.join(library, "steamapps"))
 
 
 def _folders(path):
@@ -181,6 +195,16 @@ def find_game():
     return None
 
 
+def _saved_at(preview):
+    """The time the game shows for a save: SaveTime inside the preview, not the file's date."""
+    try:
+        with open(preview, "rb") as f:
+            ticks = int.from_bytes(gvas.SaveFile(f.read()).props.prop("SaveTime").value, "little")
+        return datetime.datetime(1, 1, 1) + datetime.timedelta(microseconds=ticks // 10)
+    except (OSError, gvas.GvasError, AttributeError, TypeError, OverflowError):
+        return None
+
+
 def list_slots():
     out = []
     for path in glob.glob(os.path.join(SAVE_DIR, "SaveGame_*_World.sav")):
@@ -189,6 +213,7 @@ def list_slots():
             when = datetime.datetime.fromtimestamp(os.path.getmtime(path))
             slot = int(m.group(1))
             preview = os.path.join(SAVE_DIR, f"SaveGame_{slot}.sav")
+            when = _saved_at(preview) or when  # a copied or restored file has a newer date
             stamp = [os.stat(p).st_mtime_ns for p in (path, preview) if os.path.isfile(p)]
             out.append({"slot": slot, "modified": when.strftime("%Y-%m-%d %H:%M"),
                         "stamp": "-".join(map(str, stamp))})
@@ -262,8 +287,11 @@ def backup(slot, reason="auto"):
     needed = sources if reason.startswith("before_") else sources[1:]
     if not any(os.path.isfile(p) for p in needed):
         raise SaveError("This slot has no save to back up.")
-    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    folder = os.path.join(BACKUP_DIR, f"{stamp}_slot{int(slot)}_{reason}")
+    while True:  # Windows' clock can give two quick backups the same time
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        folder = os.path.join(BACKUP_DIR, f"{stamp}_slot{int(slot)}_{reason}")
+        if not os.path.exists(folder):
+            break
     partial = folder + ".partial"
     try:
         for _ in range(3):

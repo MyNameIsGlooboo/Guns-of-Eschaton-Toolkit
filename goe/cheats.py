@@ -254,7 +254,7 @@ def status(game_dir):
     w = win64_dir(game_dir)
     mine = installed(game_dir)
     out = {"gameFound": bool(w), "installed": mine, "healthy": mine and healthy(w), "elsewhere": _elsewhere(w),
-           "connected": False, "hero": False, "on": [], "memory": None, "message": ""}
+           "connected": False, "hero": False, "on": [], "memory": None, "message": "", "graphicsFailed": []}
     if not mine:
         return out
     try:
@@ -265,7 +265,8 @@ def status(game_dir):
     except (OSError, KeyError, ValueError):
         return out
     out.update(connected=True, hero=data.get("hero") == "1", on=[k for k in data.get("on", "").split(",") if k],
-               memory=data.get("memory") or None, message=data.get("message", ""))
+               memory=data.get("memory") or None, message=data.get("message", ""),
+               graphicsFailed=[n for n in data.get("graphics", "").split(",") if n])
     return out
 
 

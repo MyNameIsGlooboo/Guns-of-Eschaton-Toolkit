@@ -72,14 +72,66 @@ def install(path, slot):
     if core.game_running():
         raise SaveError("Quit the game first.")
     world, preview = read(path)
+    _put(world, preview, slot, "before_import", "Installing")
+
+
+def _put(world, preview, slot, reason, doing):
+    """Write a world and its preview into a slot, backing up what was there."""
     # the preview names the files it belongs to
     preview.props.prop("TitleSlotName").value = f"/SaveGame_{slot}"
     preview.props.prop("WorldSlotName").value = f"/SaveGame_{slot}_World"
     targets = [os.path.join(core.SAVE_DIR, n) for n in core._slot_files(slot)]
     if any(os.path.isfile(p) for p in targets):
-        core.backup(slot, "before_import")
+        core.backup(slot, reason)
     os.makedirs(core.SAVE_DIR, exist_ok=True)
     try:
         files.replace_all([(targets[0], preview.dump(), None), (targets[1], world.dump(), None)])
     except files.RollbackError as e:
-        raise SaveError(f"Installing failed and {e}. Restore the latest backup on the Backups tab.")
+        raise SaveError(f"{doing} failed and {e}. Restore the latest backup on the Backups tab.")
+
+
+def _existing(slot):
+    preview, world = (os.path.join(core.SAVE_DIR, n) for n in core._slot_files(slot))
+    if not os.path.isfile(world):
+        raise SaveError("That slot has no save.")
+    return preview, world
+
+
+def duplicate(slot):
+    """Copy a slot into the lowest free one. Returns its number."""
+    if core.game_running():
+        raise SaveError("Quit the game first.")
+    paths = _existing(slot)
+    if not os.path.isfile(paths[0]):
+        raise SaveError("This slot has no complete save to copy.")
+    parsed = []
+    for path in paths:
+        with open(path, "rb") as f:
+            try:
+                parsed.append(gvas.SaveFile(f.read()))
+            except gvas.GvasError:
+                raise SaveError("This save could not be read, so it was not copied.")
+    preview, world = parsed
+    if not (preview.props.prop("TitleSlotName") and preview.props.prop("WorldSlotName")):
+        raise SaveError("This save could not be read, so it was not copied.")
+    free = next((n for n in range(100)
+                 if not any(os.path.isfile(os.path.join(core.SAVE_DIR, f)) for f in core._slot_files(n))), None)
+    if free is None:
+        raise SaveError("No free save slot.")
+    _put(world, preview, free, "before_import", "Copying")
+    return free
+
+
+def delete(slot):
+    """Remove a slot after backing it up, so it can be restored."""
+    if core.game_running():
+        raise SaveError("Quit the game first.")
+    preview, world = _existing(slot)
+    core.backup(slot, "before_delete")
+    # the game's own spare copies first, so that it cannot bring the save back from them
+    spares = [f"{path[:-len('.sav')]}.bak{n}.sav" for path in (preview, world) for n in (1, 2)]
+    for path in spares + [preview, world]:
+        try:
+            files.retry(lambda: os.remove(path))
+        except FileNotFoundError:
+            pass

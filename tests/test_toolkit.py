@@ -17,7 +17,7 @@ os.environ.update(GOE_APP_DIR=os.path.join(TEMP, "app"), GOE_SAVE_DIR=os.path.jo
                   GOE_IGNORE_GAME="1")
 sys.path[:0] = [ROOT, os.path.join(ROOT, "vendor", "pyooz")]
 
-from goe import cheats, core, files, gvas, icons  # noqa: E402
+from goe import cheats, core, files, graphics, gvas, icons  # noqa: E402
 from goe.names import Names  # noqa: E402
 from goe.savegame import SaveError, Slot  # noqa: E402
 
@@ -175,6 +175,26 @@ class Saves(Clean):
             share.install(bad, self.slot)
         self.assertEqual(core.list_backups(), [])
 
+    def test_a_slot_shows_the_time_inside_the_save(self):
+        before = core.list_slots()[0]["modified"]
+        for name in os.listdir(core.SAVE_DIR):
+            os.utime(os.path.join(core.SAVE_DIR, name), (0, 0))
+        self.assertEqual(core.list_slots()[0]["modified"], before)
+
+    def test_duplicate_and_delete_a_slot(self):
+        from goe import share
+        copy = share.duplicate(self.slot)
+        self.assertNotEqual(copy, self.slot)
+        preview = Slot(core.SAVE_DIR, copy).preview
+        self.assertEqual(preview.props.prop("WorldSlotName").value, f"/SaveGame_{copy}_World")
+        spare = os.path.join(core.SAVE_DIR, f"SaveGame_{copy}_World.bak1.sav")
+        write(spare)
+        share.delete(copy)
+        self.assertFalse(os.path.exists(spare))
+        self.assertNotIn(copy, [s["slot"] for s in core.list_slots()])
+        entry = next(b for b in core.list_backups() if b["slot"] == copy)
+        self.assertEqual(core.restore(entry["id"]), copy)
+
     def test_compare_lists_what_changed_since_a_backup(self):
         import app
         api = app.Api.__new__(app.Api)
@@ -212,6 +232,24 @@ class Cheats(Clean):
         self.assertEqual(cheats.uninstall(self.game), [])
         self.assertEqual(self.left_over(), ["winmm.dll"])
         self.assertFalse(os.path.isdir(self.at("ue4ss")))
+
+    def test_graphics_choices_and_the_mod_folder(self):
+        graphics.save(self.game, {"DG.Setting.NVidia.DLSSMode": "6"})  # before the install
+        cheats.install(self.game)
+        graphics.write(self.game)
+        path = self.at("ue4ss/Mods/GoeCheats/graphics.txt")
+        self.assertEqual(read(path), b"DG.Setting.NVidia.DLSSMode=6\n")
+        write(path, b"DG.Setting.NVidia.DLSSMode=4\n")  # changed in the game's menu
+        self.assertEqual(graphics.chosen(self.game), {"DG.Setting.NVidia.DLSSMode": "4"})
+        write(self.at("ue4ss/Mods/GoeCheats/game.txt"), b"t.MaxFPS=144\n")
+        self.assertEqual(graphics.current(self.game), {"t.MaxFPS": "144"})
+        for bad in ({"r.Anything": "1"}, {"t.MaxFPS": "1; quit"}):
+            with self.assertRaises(SaveError):
+                graphics.save(self.game, bad)
+        graphics.save(self.game, {})  # reset: nothing is kept
+        self.assertEqual(read(path), b"")
+        self.assertEqual(graphics.chosen(self.game), {})
+        self.assertEqual(cheats.uninstall(self.game), [])
 
     def test_old_manifest(self):
         cheats.install(self.game)

@@ -50,7 +50,7 @@ function ask(title, text, action, cancel = "Cancel") {
   return new Promise((done) => $("ask").addEventListener("close", () => done($("ask").returnValue === "ok"), { once: true }));
 }
 
-const TITLES = { inventory: "Inventory", character: "Character", backups: "Backups", cheats: "Live cheats" };
+const TITLES = { inventory: "Inventory", character: "Character", backups: "Backups", cheats: "Live cheats", graphics: "Graphics" };
 
 function drawMast() {
   $("mast").dataset.scene = tab;
@@ -59,8 +59,9 @@ function drawMast() {
   const level = data?.stats.find((s) => s.key === "HeroLevel")?.value;
   setText("summary", tab === "backups" ? "A backup is made before every save."
     : tab === "cheats" ? "While the game is running."
+    : tab === "graphics" ? "Kept every time you play."
     : !data ? "" : tab === "character" ? (level ? `Level ${level}` : "") : `${carried} items carried`);
-  const memory = tab === "cheats" ? liveMemory : data?.memory;
+  const memory = tab === "graphics" ? null : tab === "cheats" ? liveMemory : data?.memory;
   $("mast-memory").hidden = memory === null || memory === undefined;
   if (!$("mast-memory").hidden) {
     const text = Number(memory).toLocaleString("en-US");
@@ -176,11 +177,30 @@ function fillButton(group) {
   return button;
 }
 
+// for items you either own or not: a yes/no button instead of a number
+function ownedButton(original, current, label, record, locked) {
+  const button = el("button", { type: "button", className: "owned", ariaLabel: label, disabled: locked });
+  button.title = locked ? "Equipped. Unequip it in game to remove it." : "";
+  let value = current ?? original;
+  const draw = () => {
+    button.textContent = value ? "Owned" : "No";
+    button.setAttribute("aria-pressed", String(Boolean(value)));
+    button.classList.toggle("changed", value !== original);
+  };
+  button.addEventListener("click", () => {
+    value = value ? 0 : 1;
+    record(value === original ? null : value);
+    draw();
+    pending();
+  });
+  draw();
+  return el("span", { className: "field" }, button);
+}
+
 function renderItems() {
   const query = $("search").value.trim().toLowerCase();
-  const wanted = $("category").value;
   const showMissing = $("missing").checked;
-  const matches = (i) => (!wanted || i.category === wanted) && (i.name + " " + i.row).toLowerCase().includes(query);
+  const matches = (i) => (i.name + " " + i.row).toLowerCase().includes(query);
   const unowned = data.addable.map((i) => ({ ...i, amount: 0, addable: true }));
   const owned = (i) => i.amount > 0 || i.id in changes.items;
   let items = data.items.filter((i) => showMissing || owned(i));
@@ -200,6 +220,7 @@ function renderItems() {
       const symbol = group in CATEGORY_GLYPHS ? [glyph("cats", CATEGORY_GLYPHS[group])] : [];
       const guns = group === "Guns" && items.some((i) => i.category === "Guns" && i.icon);
       const heading = el("h3", {}, ...symbol, group, count);
+      heading.dataset.name = group;
       if (FILLABLE.includes(group)) heading.append(fillButton(group));
       root.append(el("div", { className: guns ? "group guns" : "group" }, heading, warn, grid));
     }
@@ -208,13 +229,17 @@ function renderItems() {
       ? (v) => { if (v === null) delete changes.add[item.id]; else changes.add[item.id] = { table: item.table, row: item.row, amount: v }; }
       : keep(changes.items, item.id);
     const current = item.addable ? changes.add[item.id]?.amount : changes.items[item.id];
-    const box = numberBox(item.amount, current, item.equipped ? 1 : 0, data.amountMax, "Amount of " + item.name, record,
-      item.equipped ? "Equipped, so the lowest is 1. Unequip it in game to remove it." : "");
+    const box = item.single && item.amount <= 1
+      ? ownedButton(item.amount, current, "Own " + item.name, record, Boolean(item.equipped))
+      : numberBox(item.amount, current, item.equipped ? 1 : 0, data.amountMax, "Amount of " + item.name, record,
+        item.equipped ? "Equipped, so the lowest is 1. Unequip it in game to remove it." : "");
     const tags = item.equipped ? ["Equipped"] : item.amount === 0 ? ["Not owned"] : [];
     const made = card(item.name, item.description, box, item.amount === 0 ? "none" : "", item.icon, tags);
     if (!item.icon && item.category in CATEGORY_GLYPHS) made.prepend(glyph("cats", CATEGORY_GLYPHS[item.category]));
     grid.append(made);
   }
+
+  renderCategories();
 
   // what the current filters hide, with a way out
   const hidden = showMissing ? 0 : data.items.filter((i) => !owned(i) && matches(i)).length + unowned.filter(matches).length;
@@ -227,10 +252,20 @@ function renderItems() {
   if (!items.length) {
     root.append(el("p", { textContent: showMissing ? "No items match. " : "No items you own match. " }));
     if (hidden) root.lastChild.append(button(`Show ${hidden} you don't own`, showAll), " ");
-    if (query || wanted) root.lastChild.append(button("Clear search and category", () => { $("search").value = ""; $("category").value = ""; }));
+    if (query) root.lastChild.append(button("Clear search", () => { $("search").value = ""; }));
   } else if (hidden && query) {
     root.append(el("p", { textContent: `${hidden} more among items you don't own. ` }, button("Show", showAll)));
   }
+}
+
+// the list at the side only scrolls to a category; nothing is hidden
+function renderCategories() {
+  $("cats").replaceChildren(...[...$("items").querySelectorAll(".group h3")].map((heading) => {
+    const name = heading.dataset.name;
+    const b = el("button", { type: "button", textContent: name });
+    b.addEventListener("click", () => heading.scrollIntoView({ behavior: "smooth", block: "start" }));
+    return b;
+  }));
 }
 
 function renderCharacter() {
@@ -279,11 +314,6 @@ async function load(keepChanges = false, auto = false) {
     stamp = seen;
     redraw = false;
     if (keepChanges) rebaseChanges();
-    const categories = [...new Set(data.items.concat(data.addable).map((i) => i.category))].sort((a, b) => rank(a) - rank(b));
-    const chosen = $("category").value;
-    $("category").replaceChildren(el("option", { value: "", textContent: "All categories" }),
-      ...categories.map((c) => el("option", { value: c, textContent: c })));
-    $("category").value = categories.includes(chosen) ? chosen : "";
     renderItems();
     renderCharacter();
     drawMast();
@@ -324,8 +354,8 @@ function showTab() {
   }
   const empty = !hasSlots && (tab === "inventory" || tab === "character");
   $("no-save").hidden = !empty;
-  for (const name of ["inventory", "character", "cheats", "backups"]) $("tab-" + name).hidden = name !== tab || empty;
-  $("slotbar").hidden = tab === "cheats";
+  for (const name of ["inventory", "character", "cheats", "graphics", "backups"]) $("tab-" + name).hidden = name !== tab || empty;
+  $("slotbar").hidden = tab === "cheats" || tab === "graphics";
   $("filters").hidden = tab !== "inventory" || empty;
   $("no-game").hidden = gameFound;
   drawMast();
@@ -375,7 +405,35 @@ async function watchSave() {
   }
 }
 
-const KINDS = { auto: "Before a save", manual: "Made by you", before_restore: "Before a restore", before_import: "Before installing a shared save" };
+const KINDS = { auto: "Before a save", manual: "Made by you", before_restore: "Before a restore", before_import: "Before installing a shared save", before_delete: "Before a delete" };
+
+async function showSlotList() {
+  const s = await api("status");
+  if (s.error) return say(s.error, true);
+  $("slots").replaceChildren(...s.slots.map((slot) => {
+    const name = `Slot ${slot.slot + 1}`;
+    const act = (text, run) => {
+      const b = el("button", { textContent: text, disabled: s.gameRunning, title: s.gameRunning ? "Quit the game first." : "" });
+      b.addEventListener("click", async () => { if (await run()) { await showSlotList(); watchSave(); showBackups(); } });
+      return b;
+    };
+    const copy = act("Duplicate", async () => {
+      const r = await api("duplicate_slot", slot.slot);
+      say(r.error || "", Boolean(r.error));
+      if (!r.error) note(`${name} copied to slot ${r.slot + 1}.`);
+      return !r.error;
+    });
+    const remove = act("Delete", async () => {
+      if (!await ask(`Delete ${name}?`, "Its character and world are removed. A backup is made first, so you can restore it below.", "Delete")) return false;
+      const r = await api("delete_slot", slot.slot);
+      say(r.error || "", Boolean(r.error));
+      if (!r.error) { $("all-slots").checked = true; note(`${name} deleted.`); }
+      return !r.error;
+    });
+    return el("tr", {}, el("td", { textContent: name }), el("td", { textContent: slot.modified }),
+      el("td", { className: "actions" }, copy, remove));
+  }));
+}
 
 async function showBackups() {
   const res = await api("backups");
@@ -529,6 +587,84 @@ async function cheat(command, arg = "") {
   return !r.error;
 }
 
+const graphicsLabels = {};
+let graphics = { values: {}, game: {} }; // what is kept, and what the game has
+let drafts = {}; // changes not saved yet; "" means stop keeping that option
+
+function graphicsRow(option) {
+  graphicsLabels[option.name] = option.label;
+  const select = el("select", { ariaLabel: option.label },
+    el("option", { value: "", textContent: "Game's choice" }),
+    ...option.choices.map(([v, label]) => el("option", { value: v, textContent: label })));
+  select.dataset.name = option.name;
+  select.addEventListener("change", () => {
+    drafts[option.name] = select.value;
+    if ((graphics.values[option.name] || "") === select.value) delete drafts[option.name];
+    drawGraphics();
+  });
+  return el("label", { className: "card" }, el("div", { className: "text", textContent: option.label }), select);
+}
+
+function drawGraphics() {
+  const shown = (name) => name in drafts ? drafts[name] || graphics.game[name] || ""
+    : graphics.values[name] || graphics.game[name] || "";
+  for (const select of document.querySelectorAll("#graphics-groups select")) {
+    const name = select.dataset.name;
+    if (document.activeElement !== select || name in drafts) {
+      select.value = shown(name);
+      if (select.selectedIndex < 0) select.value = ""; // a value the list does not have
+    }
+    select.classList.toggle("changed", name in drafts);
+    select.closest(".card").classList.toggle("kept", Boolean(graphics.values[name]));
+    // borderless always has the monitor's size, so the game locks the list and so does this page
+    if (name === "screen.size") {
+      select.disabled = shown("screen.mode") === "1";
+      select.title = select.disabled ? "Windowed borderless uses your monitor's resolution." : "";
+    }
+  }
+  $("graphics-save").disabled = $("graphics-discard").disabled = !Object.keys(drafts).length;
+  $("graphics-reset").disabled = !Object.keys(graphics.values).length && !Object.keys(drafts).length;
+}
+
+async function saveGraphics(values, done) {
+  const r = await api("graphics_save", values);
+  if (r.error) return say(r.error, true);
+  drafts = {};
+  graphics.values = values;
+  drawGraphics();
+  note(done);
+}
+
+async function showGraphics() {
+  const s = await api("graphics_status");
+  if (s.error) return say(s.error, true);
+  graphics = s;
+  if (!$("graphics-groups").children.length) {
+    $("graphics-groups").replaceChildren(...s.groups.flatMap((g) => [el("h3", { textContent: g.title }),
+      el("div", { className: "grid" }, ...g.options.map(graphicsRow))]));
+  }
+  drawGraphics();
+  const ready = s.installed && s.healthy && !s.update;
+  setText("graphics-state", !ready ? "These need the toolkit's script in the game. Install or update it on the Cheats page. Your choices are saved now."
+    : s.connected ? "The game is running. Saved changes apply in a few seconds." : "Saved changes apply when you play.");
+  $("graphics-setup").hidden = ready;
+  const failed = s.graphicsFailed.map((n) => graphicsLabels[n] || n);
+  $("graphics-failed").hidden = !failed.length;
+  setText("graphics-failed", "The game did not take: " + failed.join(", "));
+}
+
+$("graphics-save").addEventListener("click", () => {
+  const values = { ...graphics.values, ...drafts };
+  for (const name in values) if (!values[name]) delete values[name];
+  saveGraphics(values, "Graphics saved.");
+});
+$("graphics-discard").addEventListener("click", () => { drafts = {}; drawGraphics(); });
+$("graphics-reset").addEventListener("click", async () => {
+  if (await ask("Reset to default?", "The toolkit stops setting any graphics option. The game keeps what it has now, and you change it in its own menu.", "Reset")) {
+    saveGraphics({}, "The toolkit no longer touches your graphics.");
+  }
+});
+
 let reviewed = null; // exactly what the dialog shows: {slot, changes}
 
 async function review() {
@@ -584,9 +720,11 @@ document.querySelectorAll("nav button").forEach((button) => button.addEventListe
   tab = button.dataset.tab;
   showTab();
   window.scrollTo(0, 0);
-  if (tab === "backups") showBackups();
+  if (tab === "backups") { showSlotList(); showBackups(); }
   if (tab === "cheats") showCheats();
+  if (tab === "graphics") showGraphics();
 }));
+$("graphics-setup").addEventListener("click", () => document.querySelector('nav [data-tab="cheats"]').click());
 $("dismiss").addEventListener("click", () => toast("error", ""));
 $("all-slots").addEventListener("change", showBackups);
 document.querySelectorAll("[data-folder]").forEach((b) => b.addEventListener("click", () => api("open_folder", b.dataset.folder)));
@@ -632,7 +770,6 @@ document.querySelectorAll(".choose-game").forEach((button) => button.addEventLis
   if (r.ok) await gameChosen();
 }));
 $("search").addEventListener("input", () => data && renderItems());
-$("category").addEventListener("change", () => data && renderItems());
 $("missing").addEventListener("change", () => data && renderItems());
 $("slot").addEventListener("change", async () => {
   const wanted = $("slot").value;
@@ -723,7 +860,7 @@ async function start() {
   }
   loadArt();
   checkUpdate();
-  setInterval(() => { if (!$("tab-cheats").hidden) showCheats(); }, 1500);
+  setInterval(() => { if (!$("tab-cheats").hidden) showCheats(); if (!$("tab-graphics").hidden) showGraphics(); }, 1500);
   setInterval(watchSave, 2000);
   window.addEventListener("focus", watchSave);
   askGame();
