@@ -39,11 +39,12 @@ function applyTheme(names) {
 }
 
 // A yes or no question in the toolkit's own style. The page keeps running behind it.
-function ask(title, text, action) {
+function ask(title, text, action, cancel = "Cancel") {
   if ($("ask").open || $("dialog").open || $("diff").open) return Promise.resolve(false);
   $("ask-title").textContent = title;
   $("ask-text").textContent = text;
   $("ask-ok").textContent = action;
+  $("ask-cancel").textContent = cancel;
   $("ask").returnValue = "";
   $("ask").showModal();
   return new Promise((done) => $("ask").addEventListener("close", () => done($("ask").returnValue === "ok"), { once: true }));
@@ -356,7 +357,9 @@ async function watchSave() {
   try {
     const s = await api("status");
     if (s.error || userLoads) return;
+    const located = s.gameFound && !gameFound; // the player started the game and that showed where it is
     applyStatus(s);
+    if (located) { loadArt(); redraw = true; }
     if (busy()) return;
     if (data && !s.slots.some((x) => x.slot === data.slot)) {
       say(`Slot ${data.slot + 1} no longer exists.`, true);
@@ -605,15 +608,28 @@ for (const action of ["install", "uninstall"]) {
     showCheats();
   });
 }
-document.querySelectorAll(".choose-game").forEach((button) => button.addEventListener("click", async () => {
-  const r = await api("choose_game");
-  if (r.error) return say(r.error, true);
-  if (!r.ok) return;
+async function gameChosen() {
   say("Game folder set.");
   await refreshStatus();
   await load(true);
   loadArt();
   showCheats();
+}
+
+// Asked at start while the game is not found. Skip leaves the save editor usable.
+async function askGame() {
+  let text = "The toolkit did not find the game. Choose the folder where it is installed to get item names, "
+    + "pictures, every gun and the cheats.";
+  while (!gameFound && await ask("Where is Guns of Eschaton?", text, "Choose folder", "Skip")) {
+    const r = await api("choose_game");
+    if (r.ok && !r.error) return gameChosen();
+    if (r.error) text = r.error;
+  }
+}
+document.querySelectorAll(".choose-game").forEach((button) => button.addEventListener("click", async () => {
+  const r = await api("choose_game");
+  if (r.error) return say(r.error, true);
+  if (r.ok) await gameChosen();
 }));
 $("search").addEventListener("input", () => data && renderItems());
 $("category").addEventListener("change", () => data && renderItems());
@@ -710,6 +726,7 @@ async function start() {
   setInterval(() => { if (!$("tab-cheats").hidden) showCheats(); }, 1500);
   setInterval(watchSave, 2000);
   window.addEventListener("focus", watchSave);
+  askGame();
 }
 // pywebview adds its API after the page loads. A plain browser (--serve) never does.
 let started = false;

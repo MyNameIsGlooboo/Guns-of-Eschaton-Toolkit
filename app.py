@@ -78,13 +78,22 @@ class Api:
 
     @_safe
     def status(self):
-        return {"version": VERSION, "gameRunning": core.game_running(), "slots": core.list_slots(),
+        running = core.game_running()
+        if running and not self._game:  # the running game says where it is
+            found = core.find_game()
+            if found:
+                self._use_game(found)
+        return {"version": VERSION, "gameRunning": running, "slots": core.list_slots(),
                 "saveDir": core.SAVE_DIR, "gameFound": bool(self._game),
                 "theme": self._art.get("theme", [])}
 
     def _extract_art(self):
         with self._art_lock:
-            self._art = icons.build(self._game, core.build_catalog())
+            try:
+                catalog = core.remember(icons.game_guns(self._game)) if self._game else core.build_catalog()
+            except Exception:  # without the game's gun list, the saves' own items still work
+                catalog = core.build_catalog()
+            self._art = icons.build(self._game, catalog)
 
     @_safe
     def art(self):
@@ -118,6 +127,7 @@ class Api:
         while os.path.dirname(candidates[-1]) != candidates[-1]:
             candidates.append(os.path.dirname(candidates[-1]))
         found = next((c for c in candidates if core.is_game_dir(c)), None)
+        found = found or next((c for c in core.search(folder) if core.is_game_dir(c)), None)
         if not found:
             return {"error": "Guns of Eschaton was not found in that folder."}
         settings = core.load_settings()
@@ -333,6 +343,10 @@ class Api:
 
 
 class _Handler(http.server.SimpleHTTPRequestHandler):
+    # Never ask the Windows registry: some PCs map .css to text/plain and the window then loads no styles.
+    extensions_map = {".html": "text/html", ".css": "text/css", ".js": "text/javascript",
+                      ".png": "image/png", ".jpg": "image/jpeg", ".ttf": "font/ttf", ".json": "application/json"}
+
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=UI_DIR, **kw)
 

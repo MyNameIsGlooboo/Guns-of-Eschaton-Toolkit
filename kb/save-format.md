@@ -24,6 +24,12 @@ int32 m, m x FString tag`
 - `AllItems` has one empty element per record. Add to both together.
 - The bytes after the records refer to records by position. Never remove a record; set amount 0.
 
+## Guns
+
+- A gun is an inventory record. Mastery replaces the base: `W7m_*` with amount 1, `W7_*` with 0.
+- The catalog takes the base guns from the game's `DT_Items_WeaponRange_Prod` (`icons.game_guns`).
+  Pre-order and mastery guns appear only when a save has listed them.
+
 ## World save values
 
 `MemoryAmount` (currency), `HeroStats` (map), `WeaponLevel` (map), `WeaponsEnchantData`,

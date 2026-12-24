@@ -47,7 +47,7 @@
   <div id="art-loading" class="loading" role="status" hidden><svg class="cylinder" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18"/><circle class="hole" cy="-10.5" r="4.5"/><circle class="hole" cx="9" cy="-5.2" r="4.5"/><circle class="hole" cx="9" cy="5.2" r="4.5"/><circle class="hole loaded" cy="10.5" r="4.5"/><circle class="hole" cx="-9" cy="5.2" r="4.5"/><circle class="hole" cx="-9" cy="-5.2" r="4.5"/></svg><span>Bringing in the art from your game…</span></div>
 
   <section id="tab-inventory">
-    <p id="no-game" class="warn" hidden>Game folder not found, so items show their internal names. Choose it on the Cheats tab.</p>
+    <p id="no-game" class="warn" hidden>Game folder not found, so items show their internal names. <button class="choose-game">Choose game folder</button></p>
     <div id="items"></div>
   </section>
 
@@ -141,7 +141,7 @@
   <h2 id="ask-title" tabindex="-1" autofocus></h2>
   <p id="ask-text"></p>
   <form method="dialog">
-    <button value="cancel">Cancel</button>
+    <button id="ask-cancel" value="cancel">Cancel</button>
     <button id="ask-ok" value="ok" class="primary"></button>
   </form>
 </dialog>

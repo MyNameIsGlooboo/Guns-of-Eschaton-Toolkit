@@ -1,6 +1,6 @@
 # Status (24 Dec 2026)
 
-Latest build: 1.1.0 (update notice, gun pictures fixed). The mod is still version 5.
+Latest build: 1.1.4 (asks for the game folder at start when it is not found; Skip works). 1.1.3 (finds the game from the running process, Windows, Steam, then the disks). 1.1.2 (guns no save has listed can be added: base guns from the game's table, not yet tried in game). 1.1.1 (styles load whatever MIME types Windows has registered). 1.1.0 (update notice, gun pictures fixed). The mod is still version 5.
 
 ## Verified
 

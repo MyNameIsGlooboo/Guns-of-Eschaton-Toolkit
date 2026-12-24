@@ -172,6 +172,30 @@ def weapon_material(row, materials):
     return None
 
 
+GUN_TABLE = "DT_Items_WeaponRange_Prod"
+
+
+def gun_rows(names, materials):
+    """One base row per gun: the first name that has the family's material. Mastery (W7m) and
+    pre-order (W7P) guns are left out: the game gives those itself."""
+    rows = {}
+    for name in names:
+        family = re.match(r"(W\d+)_\w+$", name)
+        if family and weapon_material(name, materials):
+            rows.setdefault(family.group(1), name)
+    return list(rows.values())
+
+
+def game_guns(game_dir):
+    """{id: [table, row]} of the base guns in the installed game, owned by any save or not."""
+    game = _Game(os.path.join(game_dir, "DG", "Content", "Paks"))
+    if GUN_TABLE not in game.assets:
+        return {}
+    names, _ = gamefiles.package_names(game.read(GUN_TABLE))
+    package = "/Game/" + game.assets[GUN_TABLE][len(CONTENT):-len(".uasset")]
+    return {f"{GUN_TABLE}:{row}": [f"{package}.{GUN_TABLE}", row] for row in gun_rows(names, game.materials)}
+
+
 def _icons(game, catalog, out_dir, errors):
     tables = {}
     for key, (table, row) in catalog.items():

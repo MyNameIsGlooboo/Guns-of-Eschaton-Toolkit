@@ -61,30 +61,124 @@ def is_game_dir(path):
     return isinstance(path, str) and bool(path) and os.path.isfile(os.path.join(path, "DG", "Content", "Paks", "pakchunk0-Windows.utoc"))
 
 
+def game_root(path):
+    """The game folder that is `path` or one of its parents, or None. For exe paths."""
+    while isinstance(path, str) and os.path.dirname(path) != path:
+        if is_game_dir(path):
+            return path
+        path = os.path.dirname(path)
+    return None
+
+
+def _from_process():
+    for p in psutil.process_iter(["name"]):
+        try:
+            if (p.info["name"] or "").lower() in GAME_PROCESSES:
+                yield p.exe()
+        except (psutil.Error, OSError):
+            pass
+
+
+def _registry(hive, key):
+    """(values of `key`, names of its subkeys); empty if it does not exist."""
+    values, children = {}, []
+    try:
+        import winreg
+        with winreg.OpenKey(getattr(winreg, hive), key) as k:
+            subkeys, count, _ = winreg.QueryInfoKey(k)
+            for i in range(count):
+                name, value, _ = winreg.EnumValue(k, i)
+                values[name] = value
+            children = [winreg.EnumKey(k, i) for i in range(subkeys)]
+    except (ImportError, OSError):
+        pass
+    return values, children
+
+
+def _from_windows():
+    """Paths Windows itself remembers: games that have run, and installed programs."""
+    store = r"System\GameConfigStore\Children"
+    for child in _registry("HKEY_CURRENT_USER", store)[1]:
+        path = _registry("HKEY_CURRENT_USER", store + "\\" + child)[0].get("MatchedExeFullPath")
+        if path and "eschaton" in str(path).lower():
+            yield str(path)
+    for hive in ("HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE"):
+        for base in (r"Software\Microsoft\Windows\CurrentVersion\Uninstall",
+                     r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"):
+            for child in _registry(hive, base)[1]:
+                values = _registry(hive, base + "\\" + child)[0]
+                if "eschaton" in str(values.get("DisplayName", "")).lower() and values.get("InstallLocation"):
+                    yield str(values["InstallLocation"]).strip('"').rstrip("\\")
+
+
+def _from_steam():
+    roots = [_registry("HKEY_CURRENT_USER", r"Software\Valve\Steam")[0].get("SteamPath"),
+             _registry("HKEY_LOCAL_MACHINE", r"Software\WOW6432Node\Valve\Steam")[0].get("InstallPath")]
+    for steam in [r for r in roots if r]:
+        libraries = [steam]
+        try:
+            with open(os.path.join(steam, "steamapps", "libraryfolders.vdf"), encoding="utf-8") as f:
+                libraries += [m.replace("\\\\", "\\") for m in re.findall(r'"path"\s+"([^"]+)"', f.read())]
+        except (OSError, ValueError):
+            pass
+        for library in libraries:
+            yield os.path.join(library, "steamapps", "common", GAME_FOLDER)
+
+
+def _folders(path):
+    try:
+        with os.scandir(path) as entries:
+            return [e.path for e in entries if e.is_dir() and not e.name.startswith(("$", "."))]
+    except OSError:
+        return []
+
+
+def _named_like_game(path):
+    """Guns of Eschaton, Guns.of.Eschaton.v1.0, GunsOfEschaton..."""
+    return "gunsofeschaton" in re.sub(r"[^a-z]", "", os.path.basename(path).lower())
+
+
+def search(root):
+    """Folders named like the game, up to three levels under `root`. Never a whole-disk walk."""
+    skip = {"windows", "programdata", "users", "system volume information", "recovery", "perflogs"}
+    level = [root]
+    for depth in range(3):
+        below = []
+        for folder in level:
+            for sub in _folders(folder):
+                if _named_like_game(sub):
+                    yield sub
+                    yield os.path.join(sub, GAME_FOLDER)  # an archive unpacked into its own folder
+                elif os.path.basename(sub).lower() not in skip:
+                    # below the second level only known library layouts are worth opening
+                    if depth == 0 or re.search(r"(?i)games?|steam|epic|library|^common$|^program files", sub[len(root):]):
+                        below.append(sub)
+        level = below
+
+
+def _from_drives():
+    drives = [d.mountpoint for d in psutil.disk_partitions() if "cdrom" not in d.opts and "remote" not in d.opts]
+    home = os.path.expanduser("~")
+    for root in drives + [os.path.join(home, name) for name in ("Desktop", "Downloads", "Games")]:
+        yield from search(root)
+
+
 def find_game():
-    """Steam libraries first, then Games folders at the root of each drive."""
+    """The saved folder, else the cheapest source that knows: the running game, Windows, Steam, the disks.
+
+    What is found is saved, so the next start does not search again.
+    """
     saved = load_settings().get("gameDir")
     if is_game_dir(saved):
         return saved
-    roots = []
-    try:
-        import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as k:
-            steam = winreg.QueryValueEx(k, "SteamPath")[0]
-        roots.append(steam)
-        with open(os.path.join(steam, "steamapps", "libraryfolders.vdf"), encoding="utf-8") as f:
-            roots += [m.replace("\\\\", "\\") for m in re.findall(r'"path"\s+"([^"]+)"', f.read())]
-    except (ImportError, OSError, ValueError):
-        pass
-    candidates = [os.path.join(r, "steamapps", "common", GAME_FOLDER) for r in roots]
-    for drive in "CDEFGH":
-        try:
-            for name in os.listdir(f"{drive}:\\"):
-                if re.match(r"(?i)^games?\d*$", name):
-                    candidates.append(f"{drive}:\\{name}\\{GAME_FOLDER}")
-        except OSError:
-            pass
-    return next((c for c in candidates if is_game_dir(c)), None)
+    for source in (_from_process, _from_windows, _from_steam, _from_drives):
+        for path in source():
+            found = game_root(path)
+            if found:
+                found = os.path.normpath(found)
+                save_settings({**load_settings(), "gameDir": found})
+                return found
+    return None
 
 
 def list_slots():
@@ -124,6 +218,16 @@ def build_catalog():
         except (SaveError, OSError, ValueError):
             pass
     if len(catalog) != before:
+        _save_json(CATALOG_FILE, catalog)
+    return catalog
+
+
+def remember(items):
+    """Add items read from the game itself to the catalog, so they can be added to a save."""
+    catalog = build_catalog()
+    new = {k: v for k, v in items.items() if k not in catalog}
+    if new:
+        catalog.update(new)
         _save_json(CATALOG_FILE, catalog)
     return catalog
 

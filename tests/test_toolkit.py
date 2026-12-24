@@ -353,6 +353,49 @@ class Updates(Clean):
             self.assertEqual(icons.weapon_material(row, have), material)
 
 
+class Server(Clean):
+    def test_styles_are_served_as_css_whatever_windows_says(self):
+        import app
+        import mimetypes
+        import threading
+        import urllib.request
+        srv = app.make_server(0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            with mock.patch.object(mimetypes, "guess_type", lambda *a, **k: ("text/plain", None)):
+                for name, kind in (("style.css", "text/css"), ("app.js", "text/javascript"), ("index.html", "text/html")):
+                    url = f"http://127.0.0.1:{srv.server_address[1]}/{name}"
+                    with urllib.request.urlopen(url) as reply:
+                        self.assertEqual(reply.headers.get_content_type(), kind)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+class Guns(Clean):
+    def test_one_base_row_per_gun(self):
+        materials = {f"MI_Item_Weapon_{m}" for m in ("W1_Duster", "W1m_Duster", "W7P", "W10", "W11")}
+        names = ["W1_Duster", "W1m_Duster", "W7P_Winchester", "W10_ShapeShifter_Colt",
+                 "W10_ShapeShifter_Thunderer", "W11_Twins", "W11_Twins1_Main", "KnifeBowie"]
+        self.assertEqual(icons.gun_rows(names, materials), ["W1_Duster", "W10_ShapeShifter_Colt", "W11_Twins"])
+
+
+class FindGame(Clean):
+    def install(self, *parts):
+        root = os.path.join(core.APP_DIR, *parts)
+        paks = os.path.join(root, "DG", "Content", "Paks")
+        os.makedirs(paks)
+        open(os.path.join(paks, "pakchunk0-Windows.utoc"), "wb").close()
+        return root
+
+    def test_folder_search_and_exe_path(self):
+        root = self.install("Disk", "My Games", "Guns.of.Eschaton.v1.0")
+        found = [c for c in core.search(os.path.join(core.APP_DIR, "Disk")) if core.is_game_dir(c)]
+        self.assertEqual(found, [root])
+        exe = os.path.join(root, "DG", "Binaries", "Win64", "GunsOfEschaton-Win64-Shipping.exe")
+        self.assertEqual(core.game_root(exe), root)
+
+
 class Art(Clean):
     def test_cached_art_survives_a_missing_or_broken_game(self):
         write(os.path.join(icons.CACHE_DIR, "icons", "a.png"))
