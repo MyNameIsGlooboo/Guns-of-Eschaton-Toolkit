@@ -50,7 +50,7 @@ function ask(title, text, action, cancel = "Cancel") {
   return new Promise((done) => $("ask").addEventListener("close", () => done($("ask").returnValue === "ok"), { once: true }));
 }
 
-const TITLES = { inventory: "Inventory", character: "Character", backups: "Backups", cheats: "Live cheats", graphics: "Graphics" };
+const TITLES = { inventory: "Inventory", character: "Character", backups: "Backups", cheats: "Live cheats", graphics: "Settings" };
 
 function drawMast() {
   $("mast").dataset.scene = tab;
@@ -651,12 +651,23 @@ async function showGraphics() {
   const failed = s.graphicsFailed.map((n) => graphicsLabels[n] || n);
   $("graphics-failed").hidden = !failed.length;
   setText("graphics-failed", "The game did not take: " + failed.join(", "));
+  if (document.activeElement !== $("turtle")) {
+    $("turtle").value = s.turtle;
+    setText("turtle-value", s.turtle + "%");
+  }
 }
 
 $("graphics-save").addEventListener("click", () => {
   const values = { ...graphics.values, ...drafts };
   for (const name in values) if (!values[name]) delete values[name];
   saveGraphics(values, "Graphics saved.");
+});
+$("turtle").addEventListener("input", () => setText("turtle-value", $("turtle").value + "%"));
+$("turtle").addEventListener("change", async () => {
+  const r = await api("turtle_volume", Number($("turtle").value));
+  say(r.error || "", Boolean(r.error));
+  if (!r.error) note("Turtle volume saved.");
+  $("turtle").blur();
 });
 $("graphics-discard").addEventListener("click", () => { drafts = {}; drawGraphics(); });
 $("graphics-reset").addEventListener("click", async () => {

@@ -16,7 +16,7 @@
   <button data-tab="backups">Backups</button>
   <p class="navgroup">Live cheats <small>Game running</small></p>
   <button data-tab="cheats">Cheats</button>
-  <button data-tab="graphics">Graphics</button>
+  <button data-tab="graphics">Settings</button>
 </nav>
 <main>
   <div id="update" class="panel" role="status" hidden>
@@ -108,6 +108,13 @@
     </div>
     <div id="graphics-groups"></div>
     <p><small>There is no exclusive full screen: the game runs on DirectX 12, where borderless is the full screen mode.</small></p>
+    <h3>Sound</h3>
+    <div class="grid">
+      <div class="card full">
+        <div class="text">W7m turtle volume<small class="note">The turtle of Spiritual Guidance and its wings. Saved at once. Needs the toolkit's script.</small></div>
+        <span class="slider"><input id="turtle" type="range" min="0" max="100" step="5" aria-label="W7m turtle volume"> <output id="turtle-value"></output></span>
+      </div>
+    </div>
   </section>
 
   <section id="tab-backups" hidden>

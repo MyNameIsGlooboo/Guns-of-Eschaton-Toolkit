@@ -5,7 +5,7 @@
 -- Every switch is off when the game starts. Nothing here edits save files.
 
 local DIR = "ue4ss/Mods/GoeCheats/"
-local VERSION = 12
+local VERSION = 13
 
 local SWITCHES = { "god", "stamina", "powder", "items", "speed", "memory", "loot", "carry", "fly" }
 local on = {}
@@ -574,6 +574,38 @@ local function Graphics()
     end
 end
 
+-- The turtle of the W7m Winchester's Spiritual Guidance: its wings are loud. sound.txt has
+-- turtle=0..100, set on every sound the turtle itself plays.
+local turtleLowered, turtleErrors = false, 0
+
+local function TurtleVolume()
+    if turtleErrors >= 3 then return end
+    local volume = tonumber(ReadFile("sound.txt"):match("turtle=(%d+)")) or 100
+    if volume >= 100 and not turtleLowered then return end
+    local ok, err = pcall(function()
+        local class = StaticFindObject("/Script/AkAudio.AkComponent")
+        for _, turtle in ipairs(FindAllOf("BP_W7_SpiritualGuidence_Actor_C") or {}) do
+            if turtle:IsValid() then
+                local function set(c)
+                    if valid(c) then c:SetOutputBusVolume(math.min(volume, 100) / 100) end
+                end
+                set(turtle.DG_Ak)
+                -- sounds started by its animation have a component of their own
+                local all = turtle:K2_GetComponentsByClass(class)
+                for i = 1, #all do
+                    local c = all[i]
+                    set(type(c.get) == "function" and c:get() or c)
+                end
+            end
+        end
+    end)
+    turtleLowered = volume < 100
+    if not ok then
+        turtleErrors = turtleErrors + 1
+        print("[GoeCheats] turtle volume: " .. tostring(err) .. "\n")
+    end
+end
+
 local function WriteStatus()
     local hero, save = CurrentHero(), WorldSave()
     local list = {}
@@ -599,6 +631,7 @@ LoopInGameThreadWithDelay(100, function()
     local ok, err = pcall(function()
         Tick()
         if count % 3 == 0 then ReadCommands() UpdateBar() end
+        if count % 5 == 0 then TurtleVolume() end
         if count % 10 == 0 then Graphics() end
         if count % 10 == 0 then WriteStatus() end
     end)

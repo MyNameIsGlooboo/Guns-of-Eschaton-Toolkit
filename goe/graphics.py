@@ -95,6 +95,26 @@ def current(game_dir):
     return (_values(os.path.join(folder, GAME_FILE)) or {}) if folder else {}
 
 
+def turtle_volume():
+    value = core.load_settings().get("turtleVolume", 100)
+    return value if type(value) is int and 0 <= value <= 100 else 100
+
+
+def write_sound(game_dir):
+    folder = _folder(game_dir)
+    if folder:
+        files.write_atomic(os.path.join(folder, "sound.txt"), f"turtle={turtle_volume()}\n".encode())
+
+
+def set_turtle_volume(game_dir, value):
+    if type(value) is not int or not 0 <= value <= 100:
+        raise SaveError("Volume goes from 0 to 100.")
+    settings = core.load_settings()
+    settings["turtleVolume"] = value
+    core.save_settings(settings)
+    write_sound(game_dir)
+
+
 def write(game_dir, values=None):
     """Copy the kept values to the mod folder. Does nothing there until the cheats are installed."""
     folder = _folder(game_dir)

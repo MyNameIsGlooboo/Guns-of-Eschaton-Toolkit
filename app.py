@@ -228,6 +228,7 @@ class Api:
         with self._io:
             cheats.install(self._game)
             graphics.write(self._game)
+            graphics.write_sound(self._game)
             return {"ok": True}
 
     @_safe
@@ -241,7 +242,14 @@ class Api:
         out["groups"] = [{"title": title, "options": options} for title, options in graphics.GROUPS]
         out["values"] = graphics.chosen(self._game)
         out["game"] = graphics.current(self._game)
+        out["turtle"] = graphics.turtle_volume()
         return out
+
+    @_safe
+    def turtle_volume(self, value):
+        with self._io:
+            graphics.set_turtle_volume(self._game, value)
+            return {"ok": True}
 
     @_safe
     def graphics_save(self, values):

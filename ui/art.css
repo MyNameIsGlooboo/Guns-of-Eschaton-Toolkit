@@ -19,7 +19,8 @@ nav button[data-tab=inventory] { --x: 0%; --y: 0%; }
 nav button[data-tab=character] { --x: 42.857%; --y: 14.286%; }
 nav button[data-tab=backups] { --x: 100%; --y: 0%; }
 nav button[data-tab=cheats] { --x: 14.286%; --y: 14.286%; }
-nav button[data-tab=graphics] { --x: 28.571%; --y: 14.286%; }
+/* the game has no picture for settings, so the gear is drawn here */
+:root[data-art~="cats.png"] nav button[data-tab=graphics]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M10 1h4l.6 3 1.7.7 2.6-1.7 2.8 2.8-1.7 2.6.7 1.7 3 .6v4l-3 .6-.7 1.7 1.7 2.6-2.8 2.8-2.6-1.7-1.7.7-.6 3h-4l-.6-3-1.7-.7-2.6 1.7-2.8-2.8 1.7-2.6-.7-1.7-3-.6v-4l3-.6.7-1.7L2.3 5.800 5.100 3l2.6 1.7L9.400 4zM12 8.500a3.500 3.500 0 100 7 3.500 3.500 0 000-7z'/%3E%3C/svg%3E") center / contain no-repeat; }
 
 /* masthead: a scene from the game, fading into the title */
 :root[data-art~="head-hatchet.png"] #mast[data-scene=inventory] { --scene: url("game/theme/head-hatchet.png"); }

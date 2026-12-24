@@ -246,6 +246,10 @@ class Cheats(Clean):
         for bad in ({"r.Anything": "1"}, {"t.MaxFPS": "1; quit"}):
             with self.assertRaises(SaveError):
                 graphics.save(self.game, bad)
+        graphics.set_turtle_volume(self.game, 30)
+        self.assertEqual(read(self.at("ue4ss/Mods/GoeCheats/sound.txt")), b"turtle=30\n")
+        with self.assertRaises(SaveError):
+            graphics.set_turtle_volume(self.game, 101)
         graphics.save(self.game, {})  # reset: nothing is kept
         self.assertEqual(read(path), b"")
         self.assertEqual(graphics.chosen(self.game), {})
