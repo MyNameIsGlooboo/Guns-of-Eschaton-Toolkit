@@ -117,7 +117,7 @@ downloaded or installed. Turn it off on the **Backups** page.
 - Use cheats only in your own games, with friends who agree. You use this toolkit at your own risk.
 - Adding or removing key items and story items can break quests.
 - Keep your own copy of saves you care about.
-- Not yet tried in game: a duplicated slot, installing a shared save, teleport, the turtle volume, graphics
+- Not yet tried in game: a duplicated slot, installing a shared save, teleport, graphics
   changes showing both ways, cheats in co-op.
 
 ## For developers

@@ -79,7 +79,8 @@ then sets walking, so the game never sees a fall.
   (mod version 10). The 21 sizes come from `DG_SettingValueDiscrete_Resolution:GetDiscreteOptions()`
   on a 2560x1440 monitor; whether other monitors get another list is not checked. Borderless always
   uses the desktop resolution, so the size is locked there.
-- Turtle volume (mod 13): `sound.txt` `turtle=0..100`, set with `AkComponent:SetOutputBusVolume` on\n  `BP_W7_SpiritualGuidence_Actor_C` (`DG_Ak` and its other Ak components). Wing media are\n  `Turtle_Wing_01..04` of `Play_WP_W7m_Ability_SpiritualGuidance_Wing`.\n- Two-way sync (mod version 11, not yet tried): the mod writes the game's values to `game.txt`
+- Turtle volume (mod 13): `sound.txt` `turtle=0..100`, set with `AkComponent:SetOutputBusVolume` on\n  `BP_W7_SpiritualGuidence_Actor_C` (`DG_Ak` and its other Ak components). Wing media are\n  `Turtle_Wing_01..04` of `Play_WP_W7m_Ability_SpiritualGuidance_Wing`. Confirmed in game by the owner
+  on 25 Dec 2026: the sound stops.\n- Two-way sync (mod version 11, not yet tried): the mod writes the game's values to `game.txt`
   every second. The window mode and size are set only at game start, level load and Save (mod 12), so that Ctrl+Enter is not undone. A kept value that differs while the settings screen is activated (and 3 s after)
   is taken into `graphics.txt`; otherwise it is set again. Detection uses `IsActivated` on
   `WBP_SettingsScreen_C` / `WBP_Settings3-1_C`.
