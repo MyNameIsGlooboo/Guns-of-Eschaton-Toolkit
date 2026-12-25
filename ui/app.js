@@ -590,6 +590,7 @@ async function cheat(command, arg = "") {
 const graphicsLabels = {};
 let graphics = { values: {}, game: {} }; // what is kept, and what the game has
 let drafts = {}; // changes not saved yet; "" means stop keeping that option
+let turtleDraft = null; // the volume slider, when moved and not saved
 
 function graphicsRow(option) {
   graphicsLabels[option.name] = option.label;
@@ -622,15 +623,23 @@ function drawGraphics() {
       select.title = select.disabled ? "Windowed borderless uses your monitor's resolution." : "";
     }
   }
-  $("graphics-save").disabled = $("graphics-discard").disabled = !Object.keys(drafts).length;
-  $("graphics-reset").disabled = !Object.keys(graphics.values).length && !Object.keys(drafts).length;
+  const volume = turtleDraft ?? graphics.turtle ?? 100;
+  $("turtle").value = volume;
+  $("turtle").classList.toggle("changed", turtleDraft !== null);
+  setText("turtle-value", volume + "%");
+  const unsaved = Object.keys(drafts).length > 0 || turtleDraft !== null;
+  $("graphics-save").disabled = $("graphics-discard").disabled = !unsaved;
+  $("graphics-reset").disabled = !unsaved && !Object.keys(graphics.values).length && (graphics.turtle ?? 100) === 100;
 }
 
-async function saveGraphics(values, done) {
-  const r = await api("graphics_save", values);
+async function saveGraphics(values, volume, done) {
+  let r = await api("graphics_save", values);
+  if (!r.error && volume !== null) r = await api("turtle_volume", volume);
   if (r.error) return say(r.error, true);
   drafts = {};
+  turtleDraft = null;
   graphics.values = values;
+  if (volume !== null) graphics.turtle = volume;
   drawGraphics();
   note(done);
 }
@@ -651,28 +660,22 @@ async function showGraphics() {
   const failed = s.graphicsFailed.map((n) => graphicsLabels[n] || n);
   $("graphics-failed").hidden = !failed.length;
   setText("graphics-failed", "The game did not take: " + failed.join(", "));
-  if (document.activeElement !== $("turtle")) {
-    $("turtle").value = s.turtle;
-    setText("turtle-value", s.turtle + "%");
-  }
 }
 
 $("graphics-save").addEventListener("click", () => {
   const values = { ...graphics.values, ...drafts };
   for (const name in values) if (!values[name]) delete values[name];
-  saveGraphics(values, "Graphics saved.");
+  saveGraphics(values, turtleDraft, "Settings saved.");
 });
-$("turtle").addEventListener("input", () => setText("turtle-value", $("turtle").value + "%"));
-$("turtle").addEventListener("change", async () => {
-  const r = await api("turtle_volume", Number($("turtle").value));
-  say(r.error || "", Boolean(r.error));
-  if (!r.error) note("Turtle volume saved.");
-  $("turtle").blur();
+$("turtle").addEventListener("input", () => {
+  const value = Number($("turtle").value);
+  turtleDraft = value === (graphics.turtle ?? 100) ? null : value;
+  drawGraphics();
 });
-$("graphics-discard").addEventListener("click", () => { drafts = {}; drawGraphics(); });
+$("graphics-discard").addEventListener("click", () => { drafts = {}; turtleDraft = null; drawGraphics(); });
 $("graphics-reset").addEventListener("click", async () => {
-  if (await ask("Reset to default?", "The toolkit stops setting any graphics option. The game keeps what it has now, and you change it in its own menu.", "Reset")) {
-    saveGraphics({}, "The toolkit no longer touches your graphics.");
+  if (await ask("Reset to default?", "The toolkit stops setting any graphics option, and the turtle goes back to full volume. The game keeps the graphics it has now, and you change them in its own menu.", "Reset")) {
+    saveGraphics({}, 100, "The toolkit no longer changes your game's settings.");
   }
 });
 
