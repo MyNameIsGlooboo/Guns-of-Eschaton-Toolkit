@@ -27,32 +27,40 @@ def _option(name, label, choices):
     return {"name": name, "label": label, "choices": choices}
 
 
-# (group, options). The names are the game's own console variables.
+# (group, options), in the order of the game's own menu. The names are console variables,
+# except screen.mode and screen.size.
+def _qualities(*pairs):
+    return [_option(f"sg.{key}Quality", label, _QUALITY) for key, label in pairs]
+
+
 GROUPS = [
-    ("Display", [
+    ("Video", [
         _option("screen.mode", "Window mode", _MODES),
         _option("screen.size", "Display resolution", _RESOLUTIONS),
-        _option("t.MaxFPS", "Frame rate limit",
-                [(v, v + " fps") for v in ("30", "60", "90", "120", "144", "165", "240")] + [("0", "No limit")]),
         _option("r.VSync", "Vertical sync", _SWITCH),
+        _option("t.MaxFPS", "Frame rate limit",
+                [(v, v + " fps") for v in ("30", "60", "120", "144", "160", "165", "180", "200", "240", "360")]
+                + [("0", "Unlimited")]),
     ]),
-    ("NVIDIA", [
-        _option("DG.Setting.NVidia.DLSSMode", "DLSS",
+    ("Camera effects", [
+        _option("DG.Setting.Camera.FieldOfView", "Field of view", [(str(v), f"{v}°") for v in range(75, 101)]),
+        _option("DG.Setting.Camera.DepthOfField", "Depth of field", _SWITCH),
+    ]),
+    ("Graphics quality", _qualities(
+        ("Texture", "Textures"), ("Shadow", "Shadows"), ("Shading", "Shading"), ("Effects", "Effects"),
+        ("Foliage", "Foliage"), ("PostProcess", "Post-processing"), ("Reflection", "Reflections"),
+        ("GlobalIllumination", "Global illumination")) + [
+        _option("sg.ResolutionQuality", "Screen percentage", [(v, v + "%") for v in ("50", "75", "100")]),
+    ]),
+    ("Advanced graphics", [
+        _option("DG.Setting.NVidia.DLSSMode", "NVIDIA DLSS",
                 [("0", "Off"), ("2", "DLAA"), ("4", "Quality"), ("5", "Balanced"), ("6", "Performance"),
                  ("7", "Ultra performance")]),
-        _option("DG.Setting.NVidia.ReflexModes", "Reflex", [("0", "Off"), ("1", "On"), ("2", "On and boost")]),
+        _option("DG.Setting.NVidia.ReflexModes", "NVIDIA Reflex", [("0", "Off"), ("1", "On"), ("2", "Boost")]),
     ]),
-    ("Quality", [_option(f"sg.{key}Quality", label, _QUALITY) for key, label in (
-        ("ViewDistance", "View distance"), ("AntiAliasing", "Anti-aliasing"), ("Shadow", "Shadows"),
-        ("GlobalIllumination", "Global illumination"), ("Reflection", "Reflections"),
-        ("PostProcess", "Post-processing"), ("Texture", "Textures"), ("Effects", "Effects"),
-        ("Foliage", "Foliage"), ("Shading", "Shading"))]),
-    ("Camera", [
-        _option("DG.Setting.Camera.FieldOfView", "Field of view",
-                [(str(v), f"{v}°") for v in range(70, 121, 5)]),
+    ("Not in the game's menu", _qualities(("ViewDistance", "View distance"), ("AntiAliasing", "Anti-aliasing quality")) + [
         _option("DG.Setting.Camera.Bloom", "Bloom", _SWITCH),
         _option("DG.Setting.Camera.LensFlare", "Lens flare", _SWITCH),
-        _option("DG.Setting.Camera.DepthOfField", "Depth of field", _SWITCH),
     ]),
 ]
 _ALLOWED = {o["name"]: {value for value, _ in o["choices"]} for _, options in GROUPS for o in options}
@@ -93,6 +101,15 @@ def current(game_dir):
     """What the game had when the mod last looked. Shown, never written back."""
     folder = _folder(game_dir)
     return (_values(os.path.join(folder, GAME_FILE)) or {}) if folder else {}
+
+
+def repair_window(game_dir, method):
+    """Run one window repair in the game, and stop keeping the window so it is not undone."""
+    cheats.send(game_dir, "window", method)
+    values = chosen(game_dir)
+    values.pop("screen.mode", None)
+    values.pop("screen.size", None)
+    save(game_dir, values)
 
 
 def turtle_volume():

@@ -258,6 +258,12 @@ class Api:
             return {"ok": True}
 
     @_safe
+    def window_repair(self, method):
+        with self._io:
+            graphics.repair_window(self._game, method)
+            return {"ok": True}
+
+    @_safe
     def cheat_send(self, command, arg=""):
         cheats.send(self._game, command, arg)
         return {"ok": True}

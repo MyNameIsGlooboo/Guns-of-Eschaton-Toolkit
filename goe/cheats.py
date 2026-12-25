@@ -270,6 +270,9 @@ def status(game_dir):
     return out
 
 
+WINDOW_METHODS = ("fill", "toggle", "console", "full1080", "fullnative")
+
+
 def send(game_dir, command, arg=""):
     """Queue one command for the running game."""
     if command == "set":
@@ -278,6 +281,9 @@ def send(game_dir, command, arg=""):
             raise SaveError("Unknown cheat.")
     elif command == "memory":
         arg = str(int(arg))
+    elif command == "window":
+        if arg not in WINDOW_METHODS:
+            raise SaveError("Unknown window repair.")
     elif command not in ("heal", "off", "mark", "back", "bar"):
         raise SaveError("Unknown cheat.")
     if not status(game_dir)["connected"]:

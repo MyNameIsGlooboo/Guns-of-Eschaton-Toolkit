@@ -606,10 +606,28 @@ function graphicsRow(option) {
   return el("label", { className: "card" }, el("div", { className: "text", textContent: option.label }), select);
 }
 
+// The game's menu has one choice that sets every quality level; here it fills the same rows.
+const QUALITY_ROWS = '#graphics-groups select[data-name^="sg."]:not([data-name="sg.ResolutionQuality"])';
+
+function presetRow(option) {
+  const select = el("select", { id: "graphics-preset", ariaLabel: "Graphics quality preset" },
+    el("option", { value: "", textContent: "Custom" }),
+    ...option.choices.map(([v, label]) => el("option", { value: v, textContent: label })));
+  select.addEventListener("change", () => {
+    if (!select.value) return drawGraphics();
+    for (const row of document.querySelectorAll(QUALITY_ROWS)) {
+      drafts[row.dataset.name] = select.value;
+      if (graphics.values[row.dataset.name] === select.value) delete drafts[row.dataset.name];
+    }
+    drawGraphics();
+  });
+  return el("label", { className: "card" }, el("div", { className: "text", textContent: "Graphics quality preset" }), select);
+}
+
 function drawGraphics() {
   const shown = (name) => name in drafts ? drafts[name] || graphics.game[name] || ""
     : graphics.values[name] || graphics.game[name] || "";
-  for (const select of document.querySelectorAll("#graphics-groups select")) {
+  for (const select of document.querySelectorAll("#graphics-groups select[data-name]")) {
     const name = select.dataset.name;
     if (document.activeElement !== select || name in drafts) {
       select.value = shown(name);
@@ -622,11 +640,20 @@ function drawGraphics() {
       select.disabled = shown("screen.mode") === "1";
       select.title = select.disabled ? "Windowed borderless uses your monitor's resolution." : "";
     }
+    if (name === "r.VSync") {
+      select.disabled = shown("screen.mode") === "2";
+      select.title = select.disabled ? "The game has no vertical sync in a window." : "";
+    }
   }
+  const levels = new Set([...document.querySelectorAll(QUALITY_ROWS)].map((s) => s.value));
+  $("graphics-preset").value = levels.size === 1 ? [...levels][0] : "";
   const volume = turtleDraft ?? graphics.turtle ?? 100;
   $("turtle").value = volume;
   $("turtle").classList.toggle("changed", turtleDraft !== null);
   setText("turtle-value", volume + "%");
+  for (const button of document.querySelectorAll("[data-window]")) button.disabled = !graphics.connected;
+  setText("window-report", !graphics.connected ? "To use these, start the game with the latest script from the Cheats page."
+    : (graphics.message || "").startsWith("window:") ? "The game reports " + graphics.message : "");
   const unsaved = Object.keys(drafts).length > 0 || turtleDraft !== null;
   $("graphics-save").disabled = $("graphics-discard").disabled = !unsaved;
   $("graphics-reset").disabled = !unsaved && !Object.keys(graphics.values).length && (graphics.turtle ?? 100) === 100;
@@ -650,7 +677,8 @@ async function showGraphics() {
   graphics = s;
   if (!$("graphics-groups").children.length) {
     $("graphics-groups").replaceChildren(...s.groups.flatMap((g) => [el("h3", { textContent: g.title }),
-      el("div", { className: "grid" }, ...g.options.map(graphicsRow))]));
+      el("div", { className: "grid" },
+        ...(g.title === "Graphics quality" ? [presetRow(g.options[0])] : []), ...g.options.map(graphicsRow))]));
   }
   drawGraphics();
   const ready = s.installed && s.healthy && !s.update;
@@ -667,6 +695,16 @@ $("graphics-save").addEventListener("click", () => {
   for (const name in values) if (!values[name]) delete values[name];
   saveGraphics(values, turtleDraft, "Settings saved.");
 });
+for (const button of document.querySelectorAll("[data-window]")) {
+  button.addEventListener("click", async () => {
+    const r = await api("window_repair", button.dataset.window);
+    if (r.error) return say(r.error, true);
+    delete drafts["screen.mode"];
+    delete drafts["screen.size"];
+    note("Sent to the game.");
+    showGraphics();
+  });
+}
 $("turtle").addEventListener("input", () => {
   const value = Number($("turtle").value);
   turtleDraft = value === (graphics.turtle ?? 100) ? null : value;

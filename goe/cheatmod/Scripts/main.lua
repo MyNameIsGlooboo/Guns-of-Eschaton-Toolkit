@@ -5,7 +5,7 @@
 -- Every switch is off when the game starts. Nothing here edits save files.
 
 local DIR = "ue4ss/Mods/GoeCheats/"
-local VERSION = 13
+local VERSION = 14
 
 local SWITCHES = { "god", "stamina", "powder", "items", "speed", "memory", "loot", "carry", "fly" }
 local on = {}
@@ -349,6 +349,8 @@ local function Switch(key, value)
     end
 end
 
+local windowJob -- a window repair asked by the toolkit, run over a few ticks
+
 local function Run(command, arg)
     if command == "set" then
         local key, value = arg:match("^(%a+)=(%d)$")
@@ -359,6 +361,8 @@ local function Run(command, arg)
     elseif command == "mark" or command == "back" then
         local hero = CurrentHero()
         if hero then (command == "mark" and Mark or Back)(hero) end
+    elseif command == "window" then
+        windowJob = { method = arg, step = 0 }
     elseif command == "bar" then
         ToggleBar()
     elseif command == "heal" then
@@ -410,12 +414,18 @@ local CAMERA = {
 }
 -- the order matters: the window mode goes before the size
 local NAMES = { "screen.mode", "screen.size", "t.MaxFPS", "r.VSync", "DG.Setting.NVidia.DLSSMode",
-                "DG.Setting.NVidia.ReflexModes" }
+                "DG.Setting.NVidia.ReflexModes", "sg.ResolutionQuality" }
 for name in pairs(QUALITY) do NAMES[#NAMES + 1] = name end
 for _, name in ipairs(CAMERA) do NAMES[#NAMES + 1] = name end
 
 local wanted, wantedText, graphicsWorld = {}, "", nil
 local graphicsFailed, graphicsErrors, menuSeen, gameText = "", 0, nil, nil
+
+-- only reported in game.txt: what their values mean is not known yet
+local PROBE = {
+    "DG.Setting.Graphics.Upscaling", "DG.Setting.Graphics.AntiAliasing", "DG.Setting.Graphics.Gamma",
+    "DG.Setting.Gameplay.Weapon.Offset",
+}
 
 local function int(v) return math.tointeger(math.floor(tonumber(v) + 0.5)) end
 
@@ -458,6 +468,9 @@ local function SetValue(settings, controller, name, value)
         return "other"
     elseif name == "r.VSync" then
         settings:SetVSyncEnabled(value == "1")
+        return "other"
+    elseif name == "sg.ResolutionQuality" then -- the menu's screen percentage
+        settings:SetResolutionScaleValueEx(tonumber(value) + 0.0)
         return "other"
     elseif name == "DG.Setting.NVidia.DLSSMode" then
         settings:SetDLSSMode(int(value))
@@ -530,7 +543,10 @@ local function ApplyGraphics()
         if want and not locked then
             if inMenu and not saved then -- the player is choosing in the game: follow
                 local now = ReadValue(settings, name)
-                if now ~= want then wanted[name], adopted = now, true end
+                -- a size or mode the menu only previews (not applied) is not the player's choice yet
+                local preview = (name == "screen.size" and settings:IsScreenResolutionDirty())
+                    or (name == "screen.mode" and settings:IsFullscreenModeDirty())
+                if now ~= want and not preview then wanted[name], adopted = now, true end
             elseif saved or newWorld
                 or (name ~= "screen.mode" and name ~= "screen.size" and ReadValue(settings, name) ~= want) then
                 local kind = SetValue(settings, controller, name, want)
@@ -557,6 +573,9 @@ local function ApplyGraphics()
         wantedText = table.concat(out)
         WriteFile("graphics.txt", wantedText)
     end
+    for _, name in ipairs(PROBE) do
+        lines[#lines + 1] = name .. "=" .. tostring(Console():GetConsoleVariableFloatValue(name))
+    end
     local text = table.concat(lines, "\n") .. "\n"
     if text ~= gameText then
         WriteFile("game.txt", text)
@@ -571,6 +590,46 @@ local function Graphics()
         graphicsErrors = graphicsErrors + 1
         graphicsFailed = "error"
         print("[GoeCheats] graphics: " .. tostring(err) .. "\n")
+    end
+end
+
+-- Repairs for a picture that stays small in a corner of the monitor. Which one helps depends on
+-- the PC, so the toolkit offers each as a button. The report is shown on the toolkit's page.
+local function Window()
+    if not windowJob then return end
+    local job = windowJob
+    job.step = job.step + 1
+    local settings = FindFirstOf("DG_SettingsLocal")
+    local controller
+    for _, pc in ipairs(FindAllOf("PlayerController") or {}) do
+        if pc:IsValid() and pc:IsLocalController() then controller = pc break end
+    end
+    if not controller or not valid(settings) then windowJob = nil return end
+    local desktop = settings:GetDesktopResolution()
+    local W, H = int(desktop.X), int(desktop.Y)
+    local function apply(mode, w, h)
+        settings:SetFullscreenMode(mode)
+        settings:SetScreenResolution({ X = w, Y = h })
+        settings:ApplyResolutionSettings(false)
+        settings:ConfirmVideoMode()
+        settings:SaveSettings()
+    end
+    local function console(text) Console():ExecuteConsoleCommand(controller, "r.SetRes " .. text, controller) end
+    if job.step == 1 then
+        wanted["screen.mode"], wanted["screen.size"] = nil, nil
+        if job.method == "fill" then apply(1, W, H)
+        elseif job.method == "toggle" then apply(2, 1280, 720)
+        elseif job.method == "console" then console(W .. "x" .. H .. "wf")
+        elseif job.method == "full1080" then apply(0, 1920, 1080) console("1920x1080f")
+        elseif job.method == "fullnative" then apply(0, W, H) console(W .. "x" .. H .. "f")
+        else windowJob = nil end
+    elseif job.step == 2 and job.method == "toggle" then -- a second later
+        apply(1, W, H)
+    elseif job.step >= 3 then
+        local size = settings:GetScreenResolution()
+        say(("window: mode %d, %dx%d, monitor %dx%d"):format(int(settings:GetFullscreenMode()),
+            int(size.X), int(size.Y), W, H))
+        windowJob = nil
     end
 end
 
@@ -632,6 +691,7 @@ LoopInGameThreadWithDelay(100, function()
         Tick()
         if count % 3 == 0 then ReadCommands() UpdateBar() end
         if count % 5 == 0 then TurtleVolume() end
+        if count % 10 == 0 then Window() end
         if count % 10 == 0 then Graphics() end
         if count % 10 == 0 then WriteStatus() end
     end)

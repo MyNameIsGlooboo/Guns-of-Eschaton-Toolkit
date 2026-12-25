@@ -106,7 +106,18 @@
       <p id="graphics-failed" class="warn" hidden></p>
     </div>
     <div id="graphics-groups"></div>
-    <p><small>There is no exclusive full screen: the game runs on DirectX 12, where borderless is the full screen mode.</small></p>
+    <h3>Picture stays small?</h3>
+    <div class="panel">
+      <p>For a game that does not fill the monitor. Start the game, then try these one at a time until one helps. Each also stops the toolkit from keeping the window mode and resolution. To render at a lower resolution and still fill the screen, lower Screen percentage instead.</p>
+      <p class="actions">
+        <button data-window="fill">1. Borderless, monitor size</button>
+        <button data-window="toggle">2. Window, then borderless</button>
+        <button data-window="console">3. Borderless by console</button>
+        <button data-window="full1080">4. Full screen 1920 × 1080</button>
+        <button data-window="fullnative">5. Full screen, monitor size</button>
+      </p>
+      <p id="window-report" role="status"></p>
+    </div>
     <h3>Sound</h3>
     <div class="grid">
       <div class="card full">

@@ -84,3 +84,35 @@ then sets walking, so the game never sees a fall.
   every second. The window mode and size are set only at game start, level load and Save (mod 12), so that Ctrl+Enter is not undone. A kept value that differs while the settings screen is activated (and 3 s after)
   is taken into `graphics.txt`; otherwise it is set again. Detection uses `IsActivated` on
   `WBP_SettingsScreen_C` / `WBP_Settings3-1_C`.
+
+### The game's Graphics menu (read on screen, 25 Dec 2026)
+
+- Video: Monitor (3 here), Window mode, Display resolution, Vertical sync, Frame rate limit (30, 60,
+  120, 144, 160, 165, 180, 200, 240, 360, Unlimited), Gamma (own screen, 11 steps).
+- Camera Effects: Field of view (75 to 100, step 1), On-screen weapon position (0 to 100 %, step 10),
+  Depth of field. No Bloom or Lens flare.
+- Graphics Quality: Auto-detect, preset (Low to Epic, sets the rows), Textures, Shadows, Shading,
+  Effects, Foliage, Post-processing, Reflections, Global illumination, Screen percentage (50, 75, 100).
+  No View distance or Anti-aliasing quality.
+- Advanced Graphics: Anti-aliasing (TSR, locked in both upscaling states), Upscaling (Off, DLSS),
+  NVidia DLSS (DLAA, Quality, Balanced, Performance, Ultra performance; locked when Upscaling is Off),
+  NVidia Reflex (Off, On, Boost).
+- Resolution is locked in borderless, Vertical sync in a window. Choices wrap around.
+- Changes wait for Apply; Back asks Apply or Discard. A previewed resolution is already in the
+  settings object, so the mod once took it as the player's choice. Mod 14 skips a dirty size or mode
+  (not tried in game).
+- The menu showed DLSS Quality while `GetDLSSMode()` read 0.
+
+Mod 14 also sets screen percentage with `SetResolutionScaleValueEx` (not tried in game), and writes
+`DG.Setting.Graphics.Upscaling`, `AntiAliasing`, `Gamma` and `DG.Setting.Gameplay.Weapon.Offset` to
+`game.txt` without setting them. Read them there next to the menu to learn their values, then add
+Upscaling, Gamma and weapon position to the page. The exe also has `SetUpscalingMethod`,
+`SetAntiAliasingMode`, `SetCVarSetting_WeaponVerticalOffset` and `SetDisplayGamma`.
+
+### Picture stays small (a friend, 1920x1080 chosen on a 1440p monitor)
+
+Cause not confirmed. Likely: mods before 12 wrote the kept size on a borderless window and set it
+again after Alt+Enter. A window of 1920x1080 is also small by design. Mod 14 has five repairs on
+the Settings page (`window<TAB>method` in `commands.txt`): borderless at monitor size, window then
+borderless, `r.SetRes` borderless, and full screen (mode 0) at 1920x1080 or monitor size. None is
+tried in game. The report shows as `window: mode, size, monitor`; ask which button helped.
