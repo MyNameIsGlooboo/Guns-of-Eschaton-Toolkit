@@ -116,3 +116,14 @@ again after Alt+Enter. A window of 1920x1080 is also small by design. Mod 14 has
 the Settings page (`window<TAB>method` in `commands.txt`): borderless at monitor size, window then
 borderless, `r.SetRes` borderless, and full screen (mode 0) at 1920x1080 or monitor size. None is
 tried in game. The report shows as `window: mode, size, monitor`; ask which button helped.
+
+### Crash at game start (fixed in mod 15, 25 Dec 2026)
+
+`DG_AutoSettings_ConsoleUtils:DG_SetFloatCVar`, called from the mod's Lua while the game starts,
+ends in EXCEPTION_ACCESS_VIOLATION or a hang on the logo. Traced by writing one line before each call:
+the last line was the Reflex set, then on a second run the Bloom set. Without the call the game starts.
+It was in mods from 1.3.7 and ran only when a camera option or Reflex was kept. Never call it.
+
+Seen in mod 14 at the same time: screen percentage (`SetResolutionScaleValueEx`) does not crash, and
+`game.txt` showed `Upscaling=1.0` (menu: DLSS), `AntiAliasing=4.0` (menu: TSR), `Gamma=0.0` and
+`Weapon.Offset=0.0` (menu: 0 %). Reflex set by console command may not stay; not solved.

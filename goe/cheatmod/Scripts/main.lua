@@ -5,7 +5,7 @@
 -- Every switch is off when the game starts. Nothing here edits save files.
 
 local DIR = "ue4ss/Mods/GoeCheats/"
-local VERSION = 14
+local VERSION = 15
 
 local SWITCHES = { "god", "stamina", "powder", "items", "speed", "memory", "loot", "carry", "fly" }
 local on = {}
@@ -476,9 +476,8 @@ local function SetValue(settings, controller, name, value)
         settings:SetDLSSMode(int(value))
         return "nvidia"
     end
-    -- the game's own setter leaves its menu able to change the value; a console command does not
-    local utils = StaticFindObject("/Script/DG.Default__DG_AutoSettings_ConsoleUtils")
-    pcall(function() utils:DG_SetFloatCVar(FName(name), tonumber(value) + 0.0) end)
+    -- The game's own setter (DG_AutoSettings_ConsoleUtils:DG_SetFloatCVar) crashes the game when
+    -- called while it starts, so only the console command is used.
     if ReadValue(settings, name) ~= value then
         Console():ExecuteConsoleCommand(controller, name .. " " .. value, controller)
     end
