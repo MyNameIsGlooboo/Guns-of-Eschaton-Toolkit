@@ -31,7 +31,7 @@ main { flex: 1; min-width: 0; padding: 0 var(--pad) 150px; overflow-x: clip; }
 #filters { position: sticky; top: 0; z-index: 3; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 calc(var(--pad) * -1); padding: 10px var(--pad); background: #0d0c0bf5; border-bottom: 1px solid var(--line); }
 #search { width: 220px; }
 .card.full { grid-column: 1 / -1; }
-.actions.dock { position: sticky; bottom: 0; z-index: 5; padding: 10px; background: #0d0c0bf2; border-top: 1px solid var(--line); }
+.actions.dock { position: sticky; bottom: 0; z-index: 5; padding: 10px; background: #0d0c0b; border-top: 1px solid var(--line); }
 .slider { display: flex; align-items: center; gap: 10px; }
 .slider input { width: 180px; accent-color: var(--ember); }
 .slider output { min-width: 44px; text-align: right; }

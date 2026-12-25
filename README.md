@@ -30,21 +30,27 @@ signed.
 
 | Menu | What it does |
 |---|---|
-| **Inventory** | Change amounts of bullets, consumables, throwables and materials; add or remove items |
+| **Inventory** | Change amounts of bullets, consumables, throwables and materials; add guns, clothing, talismans and other items you do not have |
 | **Character** | Memory (currency), hero level, health, stamina and powder upgrades, flasks, gun upgrade levels |
-| **Cheats** | While you play: god mode, endless stamina, powder and items, flying, a faster hero and more |
-| **Backups** | See what changed, restore, or move a save to another PC |
+| **Backups** | Duplicate or delete save slots, see what changed, restore, or move a save to another PC |
+| **Cheats** | While you play: god mode, endless stamina, powder and items, flying, teleport, a faster hero and more |
+| **Settings** | Keep your graphics options between launches, and turn down the W7m turtle |
 
-| Character | Live cheats |
+| Character | Gun upgrades |
 |---|---|
-| ![Character](docs/screenshots/character.jpg) | ![Live cheats](docs/screenshots/cheats.jpg) |
-| **Guns** | **Review before saving** |
-| ![Guns](docs/screenshots/guns.jpg) | ![Review changes](docs/screenshots/review.jpg) |
+| ![Character](docs/screenshots/character.jpg) | ![Gun upgrades](docs/screenshots/guns.jpg) |
+| **Live cheats** | **Settings** |
+| ![Live cheats](docs/screenshots/cheats.jpg) | ![Settings](docs/screenshots/settings.jpg) |
+| **Save slots and backups** | **Review before saving** |
+| ![Backups](docs/screenshots/backups.jpg) | ![Review changes](docs/screenshots/review.jpg) |
+
+The toolkit finds the game by itself, also when Steam installed it. If it cannot, it asks you for the
+folder on the first start. You can skip that and choose it later.
 
 ## Edit a save
 
 1. Quit the game. Saving is blocked while it runs.
-2. Start the toolkit and pick a save slot.
+2. Start the toolkit and pick a save slot. Jump to a group with the list beside the inventory.
 3. Change values, then click **Review & save** and confirm.
 4. Start the game.
 
@@ -52,8 +58,8 @@ A backup is made before every save. The newest 30 and each slot's first are kept
 
 **Fill to 99** beside Bullets, Consumables and Throwables raises everything you own in that group.
 
-The list of items you can add is collected from your own saves, so an item appears after any of your
-characters has had it listed.
+Items you do not have are listed too, marked **Not owned**. Untick **Show items you don't have** to hide
+them. Things you either have or not, such as guns and clothing, get an **Owned** button.
 
 ## Live cheats
 
@@ -76,13 +82,24 @@ A bar at the top of the game shows these keys and what is on. All cheats are off
 **Uninstall cheats** removes the toolkit's files from the game folder. After a new toolkit version,
 quit the game and click **Update cheats**.
 
-## Graphics
+## Settings
 
 The game puts some graphics options back when it starts, DLSS for one. Choose them on the
-**Graphics** page instead. It shows what the game has, and **Save** keeps your changes: the cheat
-script sets them in the running game. Changes made in the game's own menu show up on the page.
-**Reset to default** stops the toolkit from setting anything. It needs the script installed.
-No game file is edited. There is no exclusive full screen, because the game runs on DirectX 12.
+**Settings** page instead: window mode, resolution, frame rate limit, DLSS, quality levels and camera
+effects. The page shows what the game has, and **Save** keeps your changes: the cheat script sets them in
+the running game. Changes made in the game's own menu show up on the page. **Reset to default** stops the
+toolkit from setting anything.
+
+The same page has a volume slider for the turtle of the W7m's Spiritual Guidance.
+
+Both need the cheat script installed. No game file is edited. There is no exclusive full screen, because
+the game runs on DirectX 12.
+
+## Save slots
+
+On **Backups** you can duplicate a slot into a free one, or delete it. A deleted slot is backed up first,
+so you can restore it. Quit the game before you do either. Start a new character with **New Game** in the
+game.
 
 ## Move a save to another PC
 
@@ -100,7 +117,8 @@ downloaded or installed. Turn it off on the **Backups** page.
 - Use cheats only in your own games, with friends who agree. You use this toolkit at your own risk.
 - Adding or removing key items and story items can break quests.
 - Keep your own copy of saves you care about.
-- Not yet tried in game: installing a shared save, teleport, cheats in co-op.
+- Not yet tried in game: a duplicated slot, installing a shared save, teleport, the turtle volume, graphics
+  changes showing both ways, cheats in co-op.
 
 ## For developers
 
